@@ -1,0 +1,214 @@
+import 'dart:async';
+
+import 'package:drift/drift.dart';
+import 'package:flutter/widgets.dart' show AppLifecycleListener;
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../check_in/check_in_repository.dart'
+    show appDatabaseProvider, clockProvider, dayKey;
+import '../db/app_database.dart';
+import 'habit.dart';
+
+export 'habit.dart';
+
+/// Reads and writes Habits and today's ticks.
+///
+/// Screens use this (through its providers), never drift directly.
+///
+/// A day is either ticked or not: there is no skipped or moved state.
+class HabitRepository {
+  HabitRepository(this._db, {DateTime Function()? now})
+    : _now = now ?? DateTime.now;
+
+  final AppDatabase _db;
+  final DateTime Function() _now;
+
+  /// Adds a Habit at the end of its time of day and returns its id.
+  ///
+  /// [title] is trimmed and must not be blank. [repeatDays] are ISO
+  /// weekdays, 1 to 7, and must not be empty.
+  Future<int> add({
+    required String title,
+    required HabitTime time,
+    required Set<int> repeatDays,
+  }) async {
+    final cleanTitle = _checkTitle(title);
+    final days = _encodeDays(repeatDays);
+    return _db.transaction(() async {
+      final last = _db.habits.sortOrder.max();
+      final maxOrder = await (_db.selectOnly(
+        _db.habits,
+      )..addColumns([last])).map((r) => r.read(last)).getSingle();
+      return _db
+          .into(_db.habits)
+          .insert(
+            HabitsCompanion.insert(
+              title: cleanTitle,
+              timeOfDay: time.name,
+              repeatDays: days,
+              sortOrder: (maxOrder ?? -1) + 1,
+              createdAt: _now(),
+            ),
+          );
+    });
+  }
+
+  /// Changes the given fields of Habit [id]. Ticks already made are kept.
+  Future<void> edit(
+    int id, {
+    String? title,
+    HabitTime? time,
+    Set<int>? repeatDays,
+  }) => _update(
+    id,
+    HabitsCompanion(
+      title: title == null ? const Value.absent() : Value(_checkTitle(title)),
+      timeOfDay: time == null ? const Value.absent() : Value(time.name),
+      repeatDays: repeatDays == null
+          ? const Value.absent()
+          : Value(_encodeDays(repeatDays)),
+    ),
+  );
+
+  /// Deletes Habit [id] for the user. Its row and ticks stay in the
+  /// database, so history and earned Energy are kept.
+  Future<void> archive(int id) =>
+      _update(id, const HabitsCompanion(archived: Value(true)));
+
+  /// Every Habit that isn't archived, by time of day, then [Habit.sortOrder].
+  Future<List<Habit>> listActive() async {
+    final rows = await (_db.select(
+      _db.habits,
+    )..where((h) => h.archived.not())).get();
+    return _sorted(rows.map(_toHabit));
+  }
+
+  /// Ticks Habit [id] for today. Ticking twice keeps the first tick.
+  ///
+  /// Throws a [StateError] if the Habit is archived, missing or not due
+  /// today.
+  Future<void> tick(int id) async {
+    final now = _now();
+    final row = await (_db.select(
+      _db.habits,
+    )..where((h) => h.id.equals(id))).getSingleOrNull();
+    if (row == null || row.archived) {
+      throw StateError('Habit $id is missing or archived');
+    }
+    if (!_toHabit(row).isDueOn(now)) {
+      throw StateError('Habit $id is not due today');
+    }
+    await _db
+        .into(_db.habitLog)
+        .insert(
+          HabitLogCompanion.insert(
+            habitId: id,
+            day: dayKey(now),
+            tickedAt: now,
+          ),
+          mode: InsertMode.insertOrIgnore,
+        );
+  }
+
+  /// Removes today's tick from Habit [id], if it has one.
+  Future<void> untick(int id) {
+    final today = dayKey(_now());
+    return (_db.delete(
+      _db.habitLog,
+    )..where((l) => l.habitId.equals(id) & l.day.equals(today))).go();
+  }
+
+  /// Today's due Habits, each with its ticked flag, by time of day, then
+  /// [Habit.sortOrder]. Updates on every add, edit, archive, tick and untick.
+  ///
+  /// The stream stays on the day it started on; `todayHabitsProvider`
+  /// restarts it at midnight.
+  Stream<List<TodayHabit>> watchToday() {
+    final now = _now();
+    final today = dayKey(now);
+    final query = _db.select(_db.habits).join([
+      leftOuterJoin(
+        _db.habitLog,
+        _db.habitLog.habitId.equalsExp(_db.habits.id) &
+            _db.habitLog.day.equals(today),
+      ),
+    ])..where(_db.habits.archived.not());
+
+    return query.watch().map((rows) {
+      final ticked = {
+        for (final r in rows)
+          if (r.readTableOrNull(_db.habitLog) != null)
+            r.readTable(_db.habits).id,
+      };
+      final due = _sorted(rows.map((r) => _toHabit(r.readTable(_db.habits))))
+          .where((h) => h.isDueOn(now));
+      return [
+        for (final h in due) TodayHabit(h, ticked: ticked.contains(h.id)),
+      ];
+    });
+  }
+
+  Future<void> _update(int id, HabitsCompanion changes) async {
+    final count = await (_db.update(
+      _db.habits,
+    )..where((h) => h.id.equals(id))).write(changes);
+    if (count == 0) throw StateError('No Habit with id $id');
+  }
+
+  static String _checkTitle(String title) {
+    final trimmed = title.trim();
+    if (trimmed.isEmpty) {
+      throw ArgumentError.value(title, 'title', 'must not be blank');
+    }
+    return trimmed;
+  }
+
+  static String _encodeDays(Set<int> days) {
+    if (days.isEmpty || days.any((d) => d < 1 || d > 7)) {
+      throw ArgumentError.value(
+        days,
+        'repeatDays',
+        'must be 1 to 7, not empty',
+      );
+    }
+    return (days.toList()..sort()).join(',');
+  }
+
+  static Habit _toHabit(HabitRow row) => Habit(
+    id: row.id,
+    title: row.title,
+    time: HabitTime.values.byName(row.timeOfDay),
+    repeatDays: {for (final d in row.repeatDays.split(',')) int.parse(d)},
+    sortOrder: row.sortOrder,
+    createdAt: row.createdAt,
+  );
+
+  static List<Habit> _sorted(Iterable<Habit> habits) =>
+      habits.toList()..sort((a, b) {
+        final byTime = a.time.index.compareTo(b.time.index);
+        return byTime != 0 ? byTime : a.sortOrder.compareTo(b.sortOrder);
+      });
+}
+
+final habitRepositoryProvider = Provider<HabitRepository>(
+  (ref) => HabitRepository(
+    ref.watch(appDatabaseProvider),
+    now: ref.watch(clockProvider),
+  ),
+);
+
+/// Today's due Habits with their ticked flags. Updates live.
+///
+/// Rebuilds itself for the new day at the next local midnight and when the
+/// app comes back to the foreground, like `todayCheckInProvider`.
+final todayHabitsProvider = StreamProvider<List<TodayHabit>>((ref) {
+  final now = ref.watch(clockProvider)();
+  final midnight = DateTime(now.year, now.month, now.day + 1);
+  final timer = Timer(midnight.difference(now), ref.invalidateSelf);
+  final lifecycle = AppLifecycleListener(onResume: ref.invalidateSelf);
+  ref.onDispose(() {
+    timer.cancel();
+    lifecycle.dispose();
+  });
+  return ref.watch(habitRepositoryProvider).watchToday();
+});
