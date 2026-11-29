@@ -24,7 +24,7 @@ flutter analyze
 flutter test
 ```
 
-`flutter test` only runs the Sprint 2 tests. From Sprint 3 we test by hand and write no new automated tests (see `docs/adr/0002-manual-testing-only.md`).
+`flutter test` runs the unit tests. We also check every acceptance criterion by hand, and write no end-to-end tests (see `docs/adr/0002-manual-and-unit-testing-no-end-to-end.md`).
 
 ## How we work
 
