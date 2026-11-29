@@ -54,21 +54,27 @@ class HabitRepository {
   }
 
   /// Changes the given fields of Habit [id]. Ticks already made are kept.
+  /// With no fields given, nothing changes.
   Future<void> edit(
     int id, {
     String? title,
     HabitTime? time,
     Set<int>? repeatDays,
-  }) => _update(
-    id,
-    HabitsCompanion(
-      title: title == null ? const Value.absent() : Value(_checkTitle(title)),
-      timeOfDay: time == null ? const Value.absent() : Value(time.name),
-      repeatDays: repeatDays == null
-          ? const Value.absent()
-          : Value(_encodeDays(repeatDays)),
-    ),
-  );
+  }) async {
+    // drift skips an update with no values and reports 0 rows, which
+    // _update would read as a missing Habit.
+    if (title == null && time == null && repeatDays == null) return;
+    await _update(
+      id,
+      HabitsCompanion(
+        title: title == null ? const Value.absent() : Value(_checkTitle(title)),
+        timeOfDay: time == null ? const Value.absent() : Value(time.name),
+        repeatDays: repeatDays == null
+            ? const Value.absent()
+            : Value(_encodeDays(repeatDays)),
+      ),
+    );
+  }
 
   /// Deletes Habit [id] for the user. Its row and ticks stay in the
   /// database, so history and earned Energy are kept.
@@ -87,27 +93,31 @@ class HabitRepository {
   ///
   /// Throws a [StateError] if the Habit is archived, missing or not due
   /// today.
-  Future<void> tick(int id) async {
+  Future<void> tick(int id) {
     final now = _now();
-    final row = await (_db.select(
-      _db.habits,
-    )..where((h) => h.id.equals(id))).getSingleOrNull();
-    if (row == null || row.archived) {
-      throw StateError('Habit $id is missing or archived');
-    }
-    if (!_toHabit(row).isDueOn(now)) {
-      throw StateError('Habit $id is not due today');
-    }
-    await _db
-        .into(_db.habitLog)
-        .insert(
-          HabitLogCompanion.insert(
-            habitId: id,
-            day: dayKey(now),
-            tickedAt: now,
-          ),
-          mode: InsertMode.insertOrIgnore,
-        );
+    // One transaction, so the Habit can't be archived or edited between
+    // the check and the write.
+    return _db.transaction(() async {
+      final row = await (_db.select(
+        _db.habits,
+      )..where((h) => h.id.equals(id))).getSingleOrNull();
+      if (row == null || row.archived) {
+        throw StateError('Habit $id is missing or archived');
+      }
+      if (!_toHabit(row).isDueOn(now)) {
+        throw StateError('Habit $id is not due today');
+      }
+      await _db
+          .into(_db.habitLog)
+          .insert(
+            HabitLogCompanion.insert(
+              habitId: id,
+              day: dayKey(now),
+              tickedAt: now,
+            ),
+            mode: InsertMode.insertOrIgnore,
+          );
+    });
   }
 
   /// Removes today's tick from Habit [id], if it has one.
