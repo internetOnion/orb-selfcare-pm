@@ -53,6 +53,47 @@ class CheckInTags extends Table {
   Set<Column<Object>> get primaryKey => {checkInId, tagId};
 }
 
+/// A small daily action the user ticks off, PMG6-77.
+///
+/// Archiving hides a Habit but keeps its history, so a deleted Habit never
+/// takes back what was earned with it.
+@DataClassName('HabitRow')
+class Habits extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  TextColumn get title => text().withLength(min: 1)();
+
+  /// A `HabitTime` name: morning, afternoon, evening or anytime.
+  TextColumn get timeOfDay => text().check(
+    // drift reads `timeOfDay` here as the column, not a recursive call.
+    // ignore: recursive_getters
+    timeOfDay.isIn(const ['morning', 'afternoon', 'evening', 'anytime']),
+  )();
+
+  /// The ISO weekdays it is due on, Monday = 1 to Sunday = 7, as a sorted
+  /// comma-separated list such as "1,3,5".
+  TextColumn get repeatDays => text()();
+
+  BoolColumn get archived => boolean().withDefault(const Constant(false))();
+
+  /// The order within a time of day. New Habits go last.
+  IntColumn get sortOrder => integer()();
+  DateTimeColumn get createdAt => dateTime()();
+}
+
+/// One row per Habit per day it was ticked. Unticking deletes the row.
+@DataClassName('HabitLogRow')
+class HabitLog extends Table {
+  IntColumn get habitId =>
+      integer().references(Habits, #id, onDelete: KeyAction.cascade)();
+
+  /// The local date as yyyy-MM-dd, the same key as `CheckIns.day`.
+  TextColumn get day => text().withLength(min: 10, max: 10)();
+  DateTimeColumn get tickedAt => dateTime()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {habitId, day};
+}
+
 /// A tag seeded on first launch.
 typedef SeedTag = ({String id, String label});
 
@@ -86,7 +127,7 @@ const moreTags = <SeedTag>[
 /// features (habits, the journey, the mood calendar) can query it.
 ///
 /// UI code never uses this directly: it goes through `CheckInRepository`.
-@DriftDatabase(tables: [CheckIns, Tags, CheckInTags])
+@DriftDatabase(tables: [CheckIns, Tags, CheckInTags, Habits, HabitLog])
 class AppDatabase extends _$AppDatabase {
   /// Opens `orb.sqlite` in the app's documents folder.
   AppDatabase() : super(driftDatabase(name: 'orb'));
@@ -94,14 +135,21 @@ class AppDatabase extends _$AppDatabase {
   /// For tests, e.g. `AppDatabase.forTesting(NativeDatabase.memory())`.
   AppDatabase.forTesting(super.executor);
 
+  /// 1: check-ins and tags (PMG6-49). 2: habits and habit_log (PMG6-77).
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
     onCreate: (m) async {
       await m.createAll();
       await _seedTags();
+    },
+    onUpgrade: (m, from, to) async {
+      if (from < 2) {
+        await m.createTable(habits);
+        await m.createTable(habitLog);
+      }
     },
     beforeOpen: (details) async {
       // SQLite leaves foreign keys off unless asked, and the cascade
