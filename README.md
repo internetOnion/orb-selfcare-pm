@@ -24,6 +24,8 @@ flutter analyze
 flutter test
 ```
 
+`flutter test` only runs the Sprint 2 tests. From Sprint 3 we test by hand and write no new automated tests (see `docs/adr/0002-manual-testing-only.md`).
+
 ## How we work
 
 1. Pick a ticket from the PMG6 board.
@@ -34,7 +36,7 @@ flutter test
    The Jira key in the branch name links the work to the ticket and moves it to **In Progress**.
 3. Start every commit message with the key, for example `PMG6-58 Add mood faces`.
 4. Open a pull request into `main` (this moves the ticket to **In Review**). Another dev reviews it, and CI must be green.
-5. After merging, the designer checks the design and QA checks the build on a real phone. Only then does the ticket move to **Done**.
+5. Before moving the ticket to **Done**, the dev checks every acceptance criterion by hand on the emulator or a real Android phone, and the designer checks the design.
 
 Never push directly to `main`.
 
@@ -61,7 +63,9 @@ lib/
   data/       drift database, repositories
   shared/     shared widgets, copy.dart
 assets/svg/   Pig D poses, mood faces, tab icons
-docs/qa/      QA test plan
+docs/qa/      QA test plan (Sprint 2)
+docs/adr/     decision records
+GLOSSARY.md   the words we use for the app
 ```
 
 ## Tech
