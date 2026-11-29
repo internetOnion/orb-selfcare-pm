@@ -1,6 +1,8 @@
 import 'package:drift/drift.dart';
 import 'package:drift_flutter/drift_flutter.dart';
 
+import 'app_database.steps.dart';
+
 part 'app_database.g.dart';
 
 /// One row per day. The day key is the local date, so a second check-in on
@@ -71,7 +73,15 @@ class Habits extends Table {
 
   /// The ISO weekdays it is due on, Monday = 1 to Sunday = 7, as a sorted
   /// comma-separated list such as "1,3,5".
-  TextColumn get repeatDays => text()();
+  ///
+  /// Checked in the database too: one bad row would make every
+  /// `watchToday` read fail.
+  TextColumn get repeatDays => text().check(
+    const CustomExpression<bool>(
+      "repeat_days GLOB '[1-7]*' AND repeat_days NOT GLOB '*[^1-7,]*' "
+      "AND repeat_days NOT GLOB '*,' AND repeat_days NOT GLOB '*,,*'",
+    ),
+  )();
 
   BoolColumn get archived => boolean().withDefault(const Constant(false))();
 
@@ -129,13 +139,18 @@ const moreTags = <SeedTag>[
 /// UI code never uses this directly: it goes through `CheckInRepository`.
 @DriftDatabase(tables: [CheckIns, Tags, CheckInTags, Habits, HabitLog])
 class AppDatabase extends _$AppDatabase {
-  /// Opens `orb.sqlite` in the app's documents folder.
-  AppDatabase() : super(driftDatabase(name: 'orb'));
+  /// Opens `orb.sqlite` in the app's documents folder, or [executor] when
+  /// given (drift's generated migration tests pass one).
+  AppDatabase([QueryExecutor? executor])
+    : super(executor ?? driftDatabase(name: 'orb'));
 
   /// For tests, e.g. `AppDatabase.forTesting(NativeDatabase.memory())`.
   AppDatabase.forTesting(super.executor);
 
   /// 1: check-ins and tags (PMG6-49). 2: habits and habit_log (PMG6-77).
+  ///
+  /// After a bump, run `dart run drift_dev make-migrations` to save the
+  /// schema in `drift_schemas/` and regenerate the migration tests.
   @override
   int get schemaVersion => 2;
 
@@ -145,12 +160,14 @@ class AppDatabase extends _$AppDatabase {
       await m.createAll();
       await _seedTags();
     },
-    onUpgrade: (m, from, to) async {
-      if (from < 2) {
-        await m.createTable(habits);
-        await m.createTable(habitLog);
-      }
-    },
+    // Each step uses the schema as it was at that version, from
+    // app_database.steps.dart, not today's tables.
+    onUpgrade: stepByStep(
+      from1To2: (m, schema) async {
+        await m.createTable(schema.habits);
+        await m.createTable(schema.habitLog);
+      },
+    ),
     beforeOpen: (details) async {
       // SQLite leaves foreign keys off unless asked, and the cascade
       // deletes on check_in_tags need them.

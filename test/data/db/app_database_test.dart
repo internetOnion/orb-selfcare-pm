@@ -1,5 +1,3 @@
-import 'dart:io';
-
 import 'package:drift/drift.dart' hide isNotNull, isNull;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -25,64 +23,37 @@ void main() {
     expect(db.schemaVersion, 2);
   });
 
-  test('upgrading from 1 adds habit tables and keeps check-ins', () async {
-    final dir = await Directory.systemTemp.createTemp('orb_migration');
-    addTearDown(() => dir.delete(recursive: true));
-    final file = File('${dir.path}/orb.sqlite');
+  // Upgrades from version 1 are tested in
+  // test/drift/app_database/migration_test.dart, against the saved schemas.
 
-    // Build a version 1 file: today's schema minus the habit tables.
-    final v1 = AppDatabase.forTesting(NativeDatabase(file));
-    await v1.into(v1.checkIns).insert(checkIn('2026-11-18', level: 4));
-    await v1.customStatement('DROP TABLE habit_log');
-    await v1.customStatement('DROP TABLE habits');
-    await v1.customStatement('PRAGMA user_version = 1');
-    await v1.close();
-
-    final v2 = AppDatabase.forTesting(NativeDatabase(file));
-    addTearDown(v2.close);
-
-    final checkIns = await v2.select(v2.checkIns).get();
-    expect(checkIns.single.day, '2026-11-18');
-    expect(checkIns.single.level, 4);
-    expect(await v2.select(v2.tags).get(), hasLength(18));
-    final habitId = await v2
-        .into(v2.habits)
-        .insert(
-          HabitsCompanion.insert(
-            title: 'Walk',
-            timeOfDay: 'morning',
-            repeatDays: '1,2,3,4,5,6,7',
-            sortOrder: 0,
-            createdAt: DateTime(2026, 11, 18),
-          ),
-        );
-    await v2
-        .into(v2.habitLog)
-        .insert(
-          HabitLogCompanion.insert(
-            habitId: habitId,
-            day: '2026-11-18',
-            tickedAt: DateTime(2026, 11, 18, 9),
-          ),
-        );
-    expect(await v2.select(v2.habitLog).get(), hasLength(1));
-  });
+  HabitsCompanion habit({String timeOfDay = 'morning', String days = '1'}) =>
+      HabitsCompanion.insert(
+        title: 'Walk',
+        timeOfDay: timeOfDay,
+        repeatDays: days,
+        sortOrder: 0,
+        createdAt: DateTime(2026, 11, 18),
+      );
 
   test('a habit time of day outside the four values fails', () async {
     expect(
-      db
-          .into(db.habits)
-          .insert(
-            HabitsCompanion.insert(
-              title: 'Walk',
-              timeOfDay: 'night',
-              repeatDays: '1',
-              sortOrder: 0,
-              createdAt: DateTime(2026, 11, 18),
-            ),
-          ),
+      db.into(db.habits).insert(habit(timeOfDay: 'night')),
       throwsA(isA<SqliteException>()),
     );
+  });
+
+  test('habit repeat days must be weekdays 1 to 7', () async {
+    for (final bad in ['', '0', '8', '1,', ',1', '1,,3', '1;3', 'mon']) {
+      expect(
+        db.into(db.habits).insert(habit(days: bad)),
+        throwsA(isA<SqliteException>()),
+        reason: bad,
+      );
+    }
+    for (final good in ['1', '3', '1,3,5', '1,2,3,4,5,6,7']) {
+      await db.into(db.habits).insert(habit(days: good));
+    }
+    expect(await db.select(db.habits).get(), hasLength(4));
   });
 
   test("seeds Apple's 18 State of Mind tags", () async {

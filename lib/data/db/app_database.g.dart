@@ -1038,6 +1038,10 @@ class $HabitsTable extends Habits with TableInfo<$HabitsTable, HabitRow> {
     'repeat_days',
     aliasedName,
     false,
+    check: () => const CustomExpression<bool>(
+      "repeat_days GLOB '[1-7]*' AND repeat_days NOT GLOB '*[^1-7,]*' "
+      "AND repeat_days NOT GLOB '*,' AND repeat_days NOT GLOB '*,,*'",
+    ),
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
@@ -1204,6 +1208,9 @@ class HabitRow extends DataClass implements Insertable<HabitRow> {
 
   /// The ISO weekdays it is due on, Monday = 1 to Sunday = 7, as a sorted
   /// comma-separated list such as "1,3,5".
+  ///
+  /// Checked in the database too: one bad row would make every
+  /// `watchToday` read fail.
   final String repeatDays;
   final bool archived;
 

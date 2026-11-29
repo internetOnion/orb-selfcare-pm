@@ -36,9 +36,12 @@ class HabitRepository {
     final days = _encodeDays(repeatDays);
     return _db.transaction(() async {
       final last = _db.habits.sortOrder.max();
-      final maxOrder = await (_db.selectOnly(
-        _db.habits,
-      )..addColumns([last])).map((r) => r.read(last)).getSingle();
+      final maxOrder =
+          await (_db.selectOnly(_db.habits)
+                ..addColumns([last])
+                ..where(_db.habits.timeOfDay.equals(time.name)))
+              .map((r) => r.read(last))
+              .getSingle();
       return _db
           .into(_db.habits)
           .insert(
