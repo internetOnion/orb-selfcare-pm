@@ -19,8 +19,41 @@ void main() {
     );
   }
 
-  test('schema version is 1', () {
-    expect(db.schemaVersion, 1);
+  test('schema version is 2', () {
+    expect(db.schemaVersion, 2);
+  });
+
+  // Upgrades from version 1 are tested in
+  // test/drift/app_database/migration_test.dart, against the saved schemas.
+
+  HabitsCompanion habit({String timeOfDay = 'morning', String days = '1'}) =>
+      HabitsCompanion.insert(
+        title: 'Walk',
+        timeOfDay: timeOfDay,
+        repeatDays: days,
+        sortOrder: 0,
+        createdAt: DateTime(2026, 11, 18),
+      );
+
+  test('a habit time of day outside the four values fails', () async {
+    expect(
+      db.into(db.habits).insert(habit(timeOfDay: 'night')),
+      throwsA(isA<SqliteException>()),
+    );
+  });
+
+  test('habit repeat days must be weekdays 1 to 7', () async {
+    for (final bad in ['', '0', '8', '1,', ',1', '1,,3', '1;3', 'mon']) {
+      expect(
+        db.into(db.habits).insert(habit(days: bad)),
+        throwsA(isA<SqliteException>()),
+        reason: bad,
+      );
+    }
+    for (final good in ['1', '3', '1,3,5', '1,2,3,4,5,6,7']) {
+      await db.into(db.habits).insert(habit(days: good));
+    }
+    expect(await db.select(db.habits).get(), hasLength(4));
   });
 
   test("seeds Apple's 18 State of Mind tags", () async {
