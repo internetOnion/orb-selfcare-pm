@@ -35,13 +35,6 @@ class HabitRepository {
     final cleanTitle = _checkTitle(title);
     final days = _encodeDays(repeatDays);
     return _db.transaction(() async {
-      final last = _db.habits.sortOrder.max();
-      final maxOrder =
-          await (_db.selectOnly(_db.habits)
-                ..addColumns([last])
-                ..where(_db.habits.timeOfDay.equals(time.name)))
-              .map((r) => r.read(last))
-              .getSingle();
       return _db
           .into(_db.habits)
           .insert(
@@ -49,15 +42,19 @@ class HabitRepository {
               title: cleanTitle,
               timeOfDay: time.name,
               repeatDays: days,
-              sortOrder: (maxOrder ?? -1) + 1,
+              sortOrder: await _nextSortOrder(time),
               createdAt: _now(),
             ),
           );
     });
   }
 
-  /// Changes the given fields of Habit [id]. Ticks already made are kept.
-  /// With no fields given, nothing changes.
+  /// Changes the given fields of Habit [id]. With no fields given, nothing
+  /// changes.
+  ///
+  /// Moving it to another [time] puts it last there. Ticks already made are
+  /// kept, even today's when the new [repeatDays] leave out today: earned
+  /// Energy is never taken back, the same as [archive].
   Future<void> edit(
     int id, {
     String? title,
@@ -67,16 +64,42 @@ class HabitRepository {
     // drift skips an update with no values and reports 0 rows, which
     // _update would read as a missing Habit.
     if (title == null && time == null && repeatDays == null) return;
-    await _update(
-      id,
-      HabitsCompanion(
-        title: title == null ? const Value.absent() : Value(_checkTitle(title)),
-        timeOfDay: time == null ? const Value.absent() : Value(time.name),
-        repeatDays: repeatDays == null
-            ? const Value.absent()
-            : Value(_encodeDays(repeatDays)),
-      ),
-    );
+    final cleanTitle = title == null ? null : _checkTitle(title);
+    final days = repeatDays == null ? null : _encodeDays(repeatDays);
+    await _db.transaction(() async {
+      // A Habit keeps its sortOrder only within its own time of day, so a
+      // move needs a new one or it could tie with a Habit already there.
+      var sortOrder = const Value<int>.absent();
+      if (time != null) {
+        final row = await (_db.select(
+          _db.habits,
+        )..where((h) => h.id.equals(id))).getSingleOrNull();
+        if (row != null && row.timeOfDay != time.name) {
+          sortOrder = Value(await _nextSortOrder(time));
+        }
+      }
+      await _update(
+        id,
+        HabitsCompanion(
+          title: Value.absentIfNull(cleanTitle),
+          timeOfDay: time == null ? const Value.absent() : Value(time.name),
+          repeatDays: Value.absentIfNull(days),
+          sortOrder: sortOrder,
+        ),
+      );
+    });
+  }
+
+  /// One past the highest sortOrder in [time], archived Habits included.
+  Future<int> _nextSortOrder(HabitTime time) async {
+    final last = _db.habits.sortOrder.max();
+    final maxOrder =
+        await (_db.selectOnly(_db.habits)
+              ..addColumns([last])
+              ..where(_db.habits.timeOfDay.equals(time.name)))
+            .map((r) => r.read(last))
+            .getSingle();
+    return (maxOrder ?? -1) + 1;
   }
 
   /// Deletes Habit [id] for the user. Its row and ticks stay in the

@@ -107,6 +107,38 @@ void main() {
       expect(await db.select(db.habits).getSingle(), before);
     });
 
+    test('moving a Habit to another time of day puts it last there', () async {
+      await addHabit('Water', time: HabitTime.morning);
+      await addHabit('Sun', time: HabitTime.morning);
+      final read = await addHabit('Read', time: HabitTime.evening);
+
+      await repo.edit(read, time: HabitTime.morning);
+
+      final orders = {
+        for (final h in await repo.listActive()) h.title: h.sortOrder,
+      };
+      expect(orders, {'Water': 0, 'Sun': 1, 'Read': 2});
+    });
+
+    test('editing only the title keeps the sortOrder', () async {
+      await addHabit('Water');
+      final sun = await addHabit('Sun');
+
+      await repo.edit(sun, title: 'Sunlight', time: HabitTime.morning);
+
+      expect((await repo.listActive()).last.sortOrder, 1);
+    });
+
+    test("editing days so today isn't due keeps today's tick", () async {
+      final id = await addHabit('Walk', days: {wednesday});
+      await repo.tick(id);
+
+      await repo.edit(id, repeatDays: {thursday});
+
+      expect(await today(), isEmpty);
+      expect((await db.select(db.habitLog).getSingle()).day, '2026-11-18');
+    });
+
     test('edit refuses a blank title or bad repeat days', () async {
       final id = await addHabit('Walk');
 
