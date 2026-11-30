@@ -33,7 +33,7 @@ void main() {
     test('a new or half-onboarded user goes to N1, never a tab', () {
       for (final profile in [fresh, halfway]) {
         expect(firstLaunchRedirect(profile, splashPath), onboardingStartPath);
-        for (final tab in ['/home', '/space', '/quest', '/profile']) {
+        for (final tab in ['/home', '/space', '/habits', '/profile']) {
           expect(firstLaunchRedirect(profile, tab), onboardingStartPath);
         }
       }

@@ -5,7 +5,7 @@
 enum OrbTab {
   home('Home', '/home'),
   space('Space', '/space'),
-  quest('Quest', '/quest'),
+  habits('Habits', '/habits'),
   profile('Profile', '/profile');
 
   const OrbTab(this.label, this.path);
