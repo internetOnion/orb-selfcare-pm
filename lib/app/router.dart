@@ -5,7 +5,6 @@ import 'package:go_router/go_router.dart';
 import '../data/profile/profile.dart';
 import '../data/profile/profile_repository.dart';
 import '../features/check_in/check_in_screen.dart';
-import '../features/habits/habits_screen.dart';
 import '../features/home/home_screen.dart';
 import '../features/onboarding/onboarding_routes.dart';
 import 'first_launch.dart';
@@ -69,7 +68,13 @@ GoRouter createRouter({
               message: 'A calm corner to breathe and reflect is on its way.',
             ),
           ),
-          _branch(OrbTab.habits, (_, _) => const HabitsScreen()),
+          _branch(
+            OrbTab.quest,
+            (_, _) => const ComingSoonScreen(
+              title: 'Quest',
+              message: 'Small daily quests with Orb are on their way.',
+            ),
+          ),
           _branch(
             OrbTab.profile,
             (_, _) => const ComingSoonScreen(

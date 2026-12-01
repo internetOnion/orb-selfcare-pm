@@ -1,11 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:orb_pm/app/orb_app.dart';
+import 'package:orb_pm/app/router.dart';
 import 'package:orb_pm/app/theme/app_theme.dart';
 import 'package:orb_pm/data/check_in/check_in_repository.dart';
 import 'package:orb_pm/data/habit/habit_repository.dart';
-import 'package:orb_pm/features/habits/habits_screen.dart';
+import 'package:orb_pm/features/habits/todays_habits_card.dart';
 import 'package:orb_pm/shared/copy.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../helpers/container_scope.dart';
 import '../../helpers/test_database.dart';
@@ -41,7 +44,7 @@ void main() {
     });
   });
 
-  Future<ProviderContainer> pumpHabits(
+  Future<ProviderContainer> pumpHabitsCard(
     WidgetTester tester, {
     required DateTime now,
     Future<void> Function(HabitRepository repo)? seed,
@@ -64,7 +67,11 @@ void main() {
         container: container,
         child: MaterialApp(
           theme: AppTheme.light(),
-          home: HabitsScreen(onAdd: onAdd),
+          home: Scaffold(
+            body: SingleChildScrollView(
+              child: TodaysHabitsCard(onAdd: onAdd),
+            ),
+          ),
         ),
       ),
     );
@@ -72,12 +79,12 @@ void main() {
     return container;
   }
 
-  group('HabitsScreen', () {
+  group('TodaysHabitsCard (PMG6-78 & PMG6-81)', () {
     testWidgets('shows empty state, 0 of 0 count, and 48dp Add button', (
       tester,
     ) async {
       var addTapped = false;
-      await pumpHabits(
+      await pumpHabitsCard(
         tester,
         now: DateTime(2026, 11, 18, 9),
         onAdd: () => addTapped = true,
@@ -101,7 +108,7 @@ void main() {
       'groups due habits by time of day, opens current part of day, collapses others until tapped',
       (tester) async {
         // 14:00 -> Afternoon is the current part of the day.
-        await pumpHabits(
+        await pumpHabitsCard(
           tester,
           now: DateTime(2026, 11, 18, 14),
           seed: (repo) async {
@@ -179,7 +186,7 @@ void main() {
     testWidgets(
       'moves ticked habits into a collapsed Done group and shows quiet count',
       (tester) async {
-        await pumpHabits(
+        await pumpHabitsCard(
           tester,
           now: DateTime(2026, 11, 18, 9),
           seed: (repo) async {
@@ -240,7 +247,7 @@ void main() {
 
         final semantics = tester.ensureSemantics();
         try {
-          await pumpHabits(
+          await pumpHabitsCard(
             tester,
             now: DateTime(2026, 11, 18, 9),
             seed: (repo) async {
@@ -258,7 +265,6 @@ void main() {
             },
           );
 
-          // Check unticked row size and TalkBack label.
           final untickedRow = find.byKey(ValueKey('habit-row-$untickedId'));
           expect(
             tester.getSize(untickedRow).height,
@@ -266,10 +272,14 @@ void main() {
           );
           expect(
             tester.getSemantics(untickedRow),
-            matchesSemantics(label: 'Drink water, not done', isButton: true),
+            matchesSemantics(
+              label: 'Drink water, not done',
+              isButton: true,
+              hasScrollLeftAction: true,
+              hasScrollRightAction: true,
+            ),
           );
 
-          // Expand Done group and check ticked row size and TalkBack label.
           await tester.tap(
             find.byKey(const ValueKey('habits-group-header-done')),
           );
@@ -284,6 +294,246 @@ void main() {
         } finally {
           semantics.dispose();
         }
+      },
+    );
+
+    testWidgets(
+      'tapping a habit ticks it, moves it to Done, and Undo unticks it',
+      (tester) async {
+        late int drinkId;
+        await pumpHabitsCard(
+          tester,
+          now: DateTime(2026, 11, 18, 9),
+          seed: (repo) async {
+            drinkId = await repo.add(
+              title: 'Drink water',
+              time: HabitTime.morning,
+              repeatDays: allDays,
+            );
+            await repo.add(
+              title: 'Stretch',
+              time: HabitTime.morning,
+              repeatDays: allDays,
+            );
+          },
+        );
+
+        expect(find.text('0 of 2'), findsOneWidget);
+        await tester.tap(find.byKey(ValueKey('habit-row-$drinkId')));
+        await tester.pumpAndSettle();
+
+        expect(find.text('1 of 2'), findsOneWidget);
+        expect(find.text('Drink water'), findsNothing);
+        expect(find.byKey(const ValueKey('habits-group-done')), findsOneWidget);
+        expect(find.text(HabitsCopy.tickedSnackbar), findsOneWidget);
+        expect(find.text(HabitsCopy.undo), findsOneWidget);
+
+        final snackBar = tester.widget<SnackBar>(find.byType(SnackBar));
+        expect(snackBar.duration, const Duration(seconds: 4));
+
+        await tester.tap(find.text(HabitsCopy.undo));
+        await tester.pumpAndSettle();
+
+        expect(find.text('0 of 2'), findsOneWidget);
+        expect(find.text('Drink water'), findsOneWidget);
+        expect(find.byKey(const ValueKey('habits-group-done')), findsNothing);
+      },
+    );
+
+    testWidgets(
+      'swiping right ticks a habit with Undo snackbar; swiping left does nothing',
+      (tester) async {
+        late int drinkId;
+        await pumpHabitsCard(
+          tester,
+          now: DateTime(2026, 11, 18, 9),
+          seed: (repo) async {
+            drinkId = await repo.add(
+              title: 'Drink water',
+              time: HabitTime.morning,
+              repeatDays: allDays,
+            );
+          },
+        );
+
+        final row = find.byKey(ValueKey('habit-row-$drinkId'));
+
+        await tester.drag(row, const Offset(-400, 0));
+        await tester.pumpAndSettle();
+        expect(find.text('0 of 1'), findsOneWidget);
+        expect(find.text('Drink water'), findsOneWidget);
+
+        await tester.drag(row, const Offset(400, 0));
+        await tester.pumpAndSettle();
+        expect(find.text('1 of 1'), findsOneWidget);
+        expect(find.text('Drink water'), findsNothing);
+        expect(find.text(HabitsCopy.tickedSnackbar), findsOneWidget);
+        expect(find.text(HabitsCopy.undo), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'tapping a habit in Done unticks it for today only',
+      (tester) async {
+        final db = memoryDatabase();
+        var now = DateTime(2026, 11, 17, 9);
+        final yesterdayRepo = HabitRepository(db, now: () => now);
+        final drinkId = await yesterdayRepo.add(
+          title: 'Drink water',
+          time: HabitTime.morning,
+          repeatDays: allDays,
+        );
+        await yesterdayRepo.tick(drinkId);
+
+        now = DateTime(2026, 11, 18, 9);
+        final container = ProviderContainer(
+          overrides: [
+            overrideDatabase(db),
+            clockProvider.overrideWithValue(() => now),
+          ],
+        );
+        addTearDown(container.dispose);
+        await container.read(habitRepositoryProvider).tick(drinkId);
+
+        await tester.pumpWidget(
+          ContainerScope(
+            container: container,
+            child: MaterialApp(
+              theme: AppTheme.light(),
+              home: const Scaffold(
+                body: SingleChildScrollView(child: TodaysHabitsCard()),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.text('1 of 1'), findsOneWidget);
+
+        await tester.tap(
+          find.byKey(const ValueKey('habits-group-header-done')),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(ValueKey('habit-row-$drinkId')));
+        await tester.pumpAndSettle();
+
+        expect(find.text('0 of 1'), findsOneWidget);
+        expect(find.byKey(const ValueKey('habits-group-done')), findsNothing);
+        expect(find.text('Drink water'), findsOneWidget);
+
+        final logs = await db.select(db.habitLog).get();
+        expect(logs, hasLength(1));
+        expect(logs.single.day, '2026-11-17');
+      },
+    );
+
+    testWidgets(
+      'at local midnight yesterday unticked habits drop off quietly with no missed UI',
+      (tester) async {
+        var now = DateTime(2026, 11, 18, 23, 59);
+        final container = ProviderContainer(
+          overrides: [
+            overrideDatabase(),
+            clockProvider.overrideWithValue(() => now),
+          ],
+        );
+        addTearDown(container.dispose);
+
+        final repo = container.read(habitRepositoryProvider);
+        final walk = await repo.add(
+          title: 'Walk',
+          time: HabitTime.morning,
+          repeatDays: allDays,
+        );
+        await repo.add(
+          title: 'Wednesday stretch',
+          time: HabitTime.evening,
+          repeatDays: {DateTime.wednesday},
+        );
+        await repo.tick(walk);
+
+        await tester.pumpWidget(
+          ContainerScope(
+            container: container,
+            child: MaterialApp(
+              theme: AppTheme.light(),
+              home: const Scaffold(
+                body: SingleChildScrollView(child: TodaysHabitsCard()),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.text('1 of 2'), findsOneWidget);
+        expect(find.text('Wednesday stretch'), findsOneWidget);
+
+        now = DateTime(2026, 11, 19, 0, 1);
+        await tester.pump(const Duration(minutes: 2));
+        await tester.pumpAndSettle();
+
+        expect(find.text('0 of 1'), findsOneWidget);
+        expect(find.text('Wednesday stretch'), findsNothing);
+        expect(find.textContaining('missed', findRichText: true), findsNothing);
+        expect(find.textContaining('Missed', findRichText: true), findsNothing);
+      },
+    );
+
+    testWidgets(
+      'Today\'s Habits card renders on Home and updates straight away on tick',
+      (tester) async {
+        SharedPreferences.setMockInitialValues({
+          'profile.userName': 'Dara',
+          'profile.pigName': 'Mochi',
+          'profile.trait': 'gentle',
+          'profile.onboardingDone': true,
+        });
+        tester.view.devicePixelRatio = 3;
+        tester.view.physicalSize = const Size(1179, 2556);
+        addTearDown(tester.view.reset);
+
+        final now = DateTime(2026, 11, 18, 9);
+        final db = memoryDatabase();
+        final repo = HabitRepository(db, now: () => now);
+        final drinkId = await repo.add(
+          title: 'Drink water',
+          time: HabitTime.morning,
+          repeatDays: allDays,
+        );
+        await repo.add(
+          title: 'Stretch',
+          time: HabitTime.morning,
+          repeatDays: allDays,
+        );
+
+        final router = createRouter();
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: [
+              routerProvider.overrideWithValue(router),
+              overrideDatabase(db),
+              clockProvider.overrideWithValue(() => now),
+            ],
+            child: const OrbApp(),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        final card = find.byKey(const ValueKey('home-habits-card'));
+        await tester.scrollUntilVisible(card, 200);
+        expect(card, findsOneWidget);
+        expect(find.text("Today's Habits"), findsOneWidget);
+        expect(find.text('0 of 2'), findsOneWidget);
+
+        final row = find.byKey(ValueKey('habit-row-$drinkId'));
+        await tester.scrollUntilVisible(row, 200);
+        await tester.ensureVisible(row);
+        await tester.pumpAndSettle();
+        await tester.tap(row);
+        await tester.pumpAndSettle();
+
+        expect(find.text('1 of 2'), findsOneWidget);
+        expect(find.text(HabitsCopy.tickedSnackbar), findsOneWidget);
       },
     );
   });

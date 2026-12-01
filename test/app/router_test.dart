@@ -6,7 +6,6 @@ import 'package:go_router/go_router.dart';
 import 'package:orb_pm/app/orb_app.dart';
 import 'package:orb_pm/app/router.dart';
 import 'package:orb_pm/app/shell/orb_tab.dart';
-import 'package:orb_pm/features/habits/habits_screen.dart';
 import 'package:orb_pm/features/home/home_screen.dart';
 
 import '../helpers/test_database.dart';
@@ -50,22 +49,21 @@ void main() {
     tester,
   ) async {
     await pumpApp(tester);
-    await tester.tap(tab(OrbTab.habits));
+    await tester.tap(tab(OrbTab.quest));
     await tester.pumpAndSettle();
 
-    expect(location(), '/habits');
-    expect(find.byType(HabitsScreen), findsOneWidget);
+    expect(location(), '/quest');
     final assets = svgAssets();
-    expect(assets, contains(OrbTab.habits.activeIcon));
+    expect(assets, contains(OrbTab.quest.activeIcon));
     expect(assets, isNot(contains(OrbTab.home.activeIcon)));
     expect(assets, contains(OrbTab.home.inactiveIcon));
   });
 
-  testWidgets('Space and Profile show a coming soon placeholder', (
+  testWidgets('Space, Quest and Profile show a coming soon placeholder', (
     tester,
   ) async {
     await pumpApp(tester);
-    for (final t in [OrbTab.space, OrbTab.profile]) {
+    for (final t in [OrbTab.space, OrbTab.quest, OrbTab.profile]) {
       await tester.tap(tab(t));
       await tester.pumpAndSettle();
       expect(location(), t.path);

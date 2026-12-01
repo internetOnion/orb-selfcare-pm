@@ -287,10 +287,11 @@ abstract final class CheckInCopy {
       'Feeling ${levelName[level]}';
 }
 
-/// Text for the Habits tab (PMG6-78).
+/// Text for Today's Habits on Home (PMG6-78, PMG6-81).
 abstract final class HabitsCopy {
-  static const title = 'Habits';
-  static const add = 'Add habit';
+  static const title = "Today's Habits";
+  static const add = 'Add';
+  static const addTooltip = 'Add habit';
   static const doneGroup = 'Done';
 
   static String progress(int done, int total) => '$done of $total';
@@ -308,4 +309,8 @@ abstract final class HabitsCopy {
 
   static const emptyTitle = 'No habits due today';
   static const emptyBody = 'Add a small daily habit whenever you are ready.';
+
+  // Tick and undo (PMG6-81)
+  static const tickedSnackbar = 'Nice, done';
+  static const undo = 'Undo';
 }

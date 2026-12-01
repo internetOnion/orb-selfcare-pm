@@ -11,6 +11,7 @@ import '../../data/profile/profile_repository.dart';
 import '../../shared/copy.dart';
 import '../../shared/pig_pose.dart';
 import '../check_in/mood_level.dart';
+import '../habits/todays_habits_card.dart';
 import '../onboarding/onboarding_draft.dart';
 import '../onboarding/onboarding_routes.dart';
 
@@ -82,6 +83,8 @@ class HomeScreen extends ConsumerWidget {
               _EmptyTodayCard(onTap: openCheckIn)
             else
               _TodayCard(checkIn: today, onTap: openCheckIn),
+            const SizedBox(height: OrbSpacing.lg),
+            const TodaysHabitsCard(),
             if (kDebugMode) ...[
               const SizedBox(height: OrbSpacing.xxl),
               TextButton(
