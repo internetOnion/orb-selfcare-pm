@@ -160,6 +160,8 @@ class _TodaysHabitsCardState extends ConsumerState<TodaysHabitsCard> {
   @override
   Widget build(BuildContext context) {
     final habits = ref.watch(todayHabitsProvider).value ?? const <TodayHabit>[];
+    final hasAnyHabit =
+        (ref.watch(activeHabitsProvider).value ?? const <Habit>[]).isNotEmpty;
     final untickedByTime = <HabitTime, List<TodayHabit>>{
       for (final time in HabitTime.values) time: [],
     };
@@ -199,9 +201,16 @@ class _TodaysHabitsCardState extends ConsumerState<TodaysHabitsCard> {
             if (habits.isEmpty) ...[
               const SizedBox(height: OrbSpacing.xs),
               _EmptyHabitsBody(
+                hasAnyHabit: hasAnyHabit,
+                onAdd: widget.onAdd ?? () => HabitRoutes.openAdd(context),
                 onSeedExample: kDebugMode ? _seedExampleHabit : null,
               ),
             ] else ...[
+              if (doneHabits.length == habits.length)
+                const _KindLine(
+                  key: ValueKey('habits-all-done'),
+                  text: HabitsCopy.allDoneToday,
+                ),
               for (final time in HabitTime.values)
                 if (untickedByTime[time]!.isNotEmpty)
                   _HabitGroupSection(
@@ -542,13 +551,48 @@ class _HabitCheckbox extends StatelessWidget {
   }
 }
 
-class _EmptyHabitsBody extends StatelessWidget {
-  const _EmptyHabitsBody({this.onSeedExample});
+/// A short, quiet, kind line inside the card.
+class _KindLine extends StatelessWidget {
+  const _KindLine({super.key, required this.text});
 
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(top: OrbSpacing.xs, bottom: OrbSpacing.sm),
+      child: Text(
+        text,
+        style: Theme.of(
+          context,
+        ).textTheme.titleSmall?.copyWith(color: OrbColors.ink),
+      ),
+    );
+  }
+}
+
+/// What the card says when nothing is due today:
+/// - no Habits at all: a kind line and an Add button
+/// - Habits exist, none due today: "Nothing due today"
+class _EmptyHabitsBody extends StatelessWidget {
+  const _EmptyHabitsBody({
+    required this.hasAnyHabit,
+    required this.onAdd,
+    this.onSeedExample,
+  });
+
+  final bool hasAnyHabit;
+  final VoidCallback onAdd;
   final VoidCallback? onSeedExample;
 
   @override
   Widget build(BuildContext context) {
+    if (hasAnyHabit) {
+      return const _KindLine(
+        key: ValueKey('habits-nothing-due'),
+        text: HabitsCopy.nothingDue,
+      );
+    }
     final text = Theme.of(context).textTheme;
     return Padding(
       padding: const EdgeInsets.only(bottom: OrbSpacing.sm),
@@ -556,21 +600,22 @@ class _EmptyHabitsBody extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            HabitsCopy.emptyTitle,
-            style: text.titleSmall?.copyWith(color: OrbColors.ink),
+            HabitsCopy.startSmall,
+            key: const ValueKey('habits-start-small'),
+            style: text.bodyMedium?.copyWith(color: OrbColors.ink),
           ),
-          const SizedBox(height: OrbSpacing.xs),
-          Text(
-            HabitsCopy.emptyBody,
-            style: text.bodyMedium?.copyWith(color: OrbColors.textSecondary),
+          const SizedBox(height: OrbSpacing.sm),
+          FilledButton.icon(
+            key: const ValueKey('habits-empty-add-button'),
+            onPressed: onAdd,
+            icon: const Icon(Icons.add_rounded),
+            label: const Text(HabitsCopy.add),
           ),
-          if (onSeedExample != null) ...[
-            const SizedBox(height: OrbSpacing.xs),
+          if (onSeedExample != null)
             TextButton(
               onPressed: onSeedExample,
               child: const Text('Add example habit (debug)'),
             ),
-          ],
         ],
       ),
     );

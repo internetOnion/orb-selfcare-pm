@@ -92,7 +92,7 @@ void main() {
 
       expect(find.text(HabitsCopy.title), findsOneWidget);
       expect(find.text('0 of 0'), findsOneWidget);
-      expect(find.text(HabitsCopy.emptyTitle), findsOneWidget);
+      expect(find.text(HabitsCopy.startSmall), findsOneWidget);
 
       final addButton = find.byKey(const ValueKey('habits-add-button'));
       expect(addButton, findsOneWidget);
@@ -541,5 +541,59 @@ void main() {
         expect(find.text(HabitsCopy.tickedSnackbar), findsOneWidget);
       },
     );
+
+    testWidgets('PMG6-82: no Habits shows a kind line and an Add button', (
+      tester,
+    ) async {
+      var addTapped = false;
+      await pumpHabitsCard(
+        tester,
+        now: DateTime(2026, 11, 18, 9),
+        onAdd: () => addTapped = true,
+      );
+
+      expect(find.byKey(const ValueKey('habits-start-small')), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('habits-empty-add-button')));
+      expect(addTapped, isTrue);
+    });
+
+    testWidgets('PMG6-82: all due Habits ticked shows "All done for today"', (
+      tester,
+    ) async {
+      await pumpHabitsCard(
+        tester,
+        now: DateTime(2026, 11, 18, 9),
+        seed: (repo) async {
+          final id = await repo.add(
+            title: 'Drink water',
+            time: HabitTime.morning,
+            repeatDays: allDays,
+          );
+          await repo.tick(id);
+        },
+      );
+
+      expect(find.byKey(const ValueKey('habits-all-done')), findsOneWidget);
+      expect(find.text(HabitsCopy.allDoneToday), findsOneWidget);
+    });
+
+    testWidgets('PMG6-82: Habits exist but none due shows "Nothing due today"', (
+      tester,
+    ) async {
+      await pumpHabitsCard(
+        tester,
+        now: DateTime(2026, 11, 18, 9), // a Wednesday
+        seed: (repo) async {
+          await repo.add(
+            title: 'Thursday gym',
+            time: HabitTime.afternoon,
+            repeatDays: {DateTime.thursday},
+          );
+        },
+      );
+
+      expect(find.byKey(const ValueKey('habits-nothing-due')), findsOneWidget);
+      expect(find.byKey(const ValueKey('habits-start-small')), findsNothing);
+    });
   });
 }

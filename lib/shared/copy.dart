@@ -287,7 +287,7 @@ abstract final class CheckInCopy {
       'Feeling ${levelName[level]}';
 }
 
-/// Text for Today's Habits on Home (PMG6-78, PMG6-81).
+/// Text for Today's Habits on Home (PMG6-78, PMG6-81, PMG6-82, PMG6-84).
 abstract final class HabitsCopy {
   static const title = "Today's Habits";
   static const add = 'Add';
@@ -309,6 +309,13 @@ abstract final class HabitsCopy {
 
   static const emptyTitle = 'No habits due today';
   static const emptyBody = 'Add a small daily habit whenever you are ready.';
+
+  // Kind messages (PMG6-82) and left card (PMG6-84)
+  static const startSmall = 'Start small. Add one habit you want to try.';
+  static const allDoneToday = 'All done for today';
+  static const nothingDue = 'Nothing due today. Enjoy the rest.';
+  static String leftToday(int left) =>
+      left == 1 ? '1 habit left today' : '$left habits left today';
 
   // Tick and undo (PMG6-81)
   static const tickedSnackbar = 'Nice, done';
