@@ -9,11 +9,11 @@ import 'habit_repeat.dart';
 import 'habit_routes.dart';
 import 'habit_suggestions.dart';
 
-/// Picker screen opened from the Habits tab's Add button (PMG6-79).
+/// Picker screen opened from Today's Habits Add button (PMG6-79).
 ///
 /// Shows eight gentle suggested Habits alongside "Add my own". Picking either
 /// opens the single Habit setup screen; when the user saves there, this screen
-/// closes too so they land straight back on the Habits tab.
+/// closes too so they land straight back on Home.
 class AddHabitScreen extends ConsumerStatefulWidget {
   const AddHabitScreen({super.key});
 

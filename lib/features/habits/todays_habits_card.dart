@@ -6,6 +6,8 @@ import '../../app/theme/tokens.dart';
 import '../../data/check_in/check_in_repository.dart' show clockProvider;
 import '../../data/habit/habit_repository.dart';
 import '../../shared/copy.dart';
+import 'habit_routes.dart';
+import 'habit_row_actions.dart';
 
 /// Which part of the day [moment] falls in, using local time.
 ///
@@ -35,13 +37,23 @@ HabitTime currentHabitTime(DateTime moment) {
 /// - Tapping a Habit in Done unticks it for today only.
 /// - Every row has at least a 48dp touch target and a TalkBack label.
 class TodaysHabitsCard extends ConsumerStatefulWidget {
-  const TodaysHabitsCard({super.key, this.onAdd, this.onHabitTap});
+  const TodaysHabitsCard({
+    super.key,
+    this.onAdd,
+    this.onHabitTap,
+    this.onHabitLongPress,
+  });
 
   /// Called when the user taps the Add button in the card header.
+  /// Defaults to opening [HabitRoutes.openAdd].
   final VoidCallback? onAdd;
 
   /// Optional callback invoked after a Habit row is ticked or unticked.
   final ValueChanged<TodayHabit>? onHabitTap;
+
+  /// Optional override for long-pressing a Habit row.
+  /// Defaults to opening [showHabitRowMenu] with Edit and Delete actions.
+  final ValueChanged<TodayHabit>? onHabitLongPress;
 
   @override
   ConsumerState<TodaysHabitsCard> createState() => _TodaysHabitsCardState();
@@ -107,6 +119,44 @@ class _TodaysHabitsCardState extends ConsumerState<TodaysHabitsCard> {
     ScaffoldMessenger.maybeOf(context)?.hideCurrentSnackBar();
   }
 
+  Future<void> _handleLongPress(TodayHabit item) async {
+    final override = widget.onHabitLongPress;
+    if (override != null) {
+      override(item);
+      return;
+    }
+    await showHabitRowMenu(
+      context,
+      habit: item.habit,
+      onEdit: () {
+        if (!mounted) return;
+        HabitRoutes.openEdit(context, item.habit);
+      },
+      onDelete: () => _deleteHabit(item.habit),
+    );
+  }
+
+  Future<void> _deleteHabit(Habit habit) async {
+    final confirmed = await confirmDeleteHabit(context, habit);
+    if (!confirmed || !mounted) return;
+    try {
+      await ref.read(habitRepositoryProvider).archive(habit.id);
+    } catch (error, stackTrace) {
+      FlutterError.reportError(
+        FlutterErrorDetails(
+          exception: error,
+          stack: stackTrace,
+          library: 'habits',
+          context: ErrorDescription('while deleting Habit ${habit.id}'),
+        ),
+      );
+      if (!mounted) return;
+      ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+        const SnackBar(content: Text(HabitSetupCopy.saveFailed)),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final habits = ref.watch(todayHabitsProvider).value ?? const <TodayHabit>[];
@@ -144,7 +194,7 @@ class _TodaysHabitsCardState extends ConsumerState<TodaysHabitsCard> {
             _CardHeader(
               doneCount: doneHabits.length,
               totalCount: habits.length,
-              onAdd: widget.onAdd ?? () {},
+              onAdd: widget.onAdd ?? () => HabitRoutes.openAdd(context),
             ),
             if (habits.isEmpty) ...[
               const SizedBox(height: OrbSpacing.xs),
@@ -163,6 +213,7 @@ class _TodaysHabitsCardState extends ConsumerState<TodaysHabitsCard> {
                     onToggle: () => _toggleTime(time),
                     onHabitTap: _tickHabit,
                     onHabitSwipeRight: _tickHabit,
+                    onHabitLongPress: _handleLongPress,
                   ),
               if (doneHabits.isNotEmpty)
                 _HabitGroupSection(
@@ -173,6 +224,7 @@ class _TodaysHabitsCardState extends ConsumerState<TodaysHabitsCard> {
                   expanded: _doneExpanded,
                   onToggle: _toggleDone,
                   onHabitTap: _untickHabit,
+                  onHabitLongPress: _handleLongPress,
                 ),
             ],
           ],
@@ -272,6 +324,7 @@ class _HabitGroupSection extends StatelessWidget {
     required this.expanded,
     required this.onToggle,
     required this.onHabitTap,
+    required this.onHabitLongPress,
     this.onHabitSwipeRight,
   });
 
@@ -281,6 +334,7 @@ class _HabitGroupSection extends StatelessWidget {
   final bool expanded;
   final VoidCallback onToggle;
   final Future<void> Function(TodayHabit) onHabitTap;
+  final Future<void> Function(TodayHabit) onHabitLongPress;
   final Future<void> Function(TodayHabit)? onHabitSwipeRight;
 
   @override
@@ -331,6 +385,7 @@ class _HabitGroupSection extends StatelessWidget {
             _HabitRow(
               item: item,
               onTap: onHabitTap,
+              onLongPress: onHabitLongPress,
               onSwipeRight: onHabitSwipeRight,
             ),
       ],
@@ -348,11 +403,13 @@ class _HabitRow extends StatelessWidget {
   const _HabitRow({
     required this.item,
     required this.onTap,
+    required this.onLongPress,
     this.onSwipeRight,
   });
 
   final TodayHabit item;
   final Future<void> Function(TodayHabit) onTap;
+  final Future<void> Function(TodayHabit) onLongPress;
   final Future<void> Function(TodayHabit)? onSwipeRight;
 
   @override
@@ -362,10 +419,12 @@ class _HabitRow extends StatelessWidget {
     final row = Semantics(
       button: true,
       label: HabitsCopy.rowSemantics(item.habit.title, ticked: ticked),
+      onLongPress: () => onLongPress(item),
       excludeSemantics: true,
       child: InkWell(
         key: ValueKey('habit-row-${item.habit.id}'),
         onTap: () => onTap(item),
+        onLongPress: () => onLongPress(item),
         borderRadius: BorderRadius.circular(OrbRadii.md),
         child: ConstrainedBox(
           constraints: const BoxConstraints(minHeight: 48),

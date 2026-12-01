@@ -275,6 +275,7 @@ void main() {
             matchesSemantics(
               label: 'Drink water, not done',
               isButton: true,
+              hasLongPressAction: true,
               hasScrollLeftAction: true,
               hasScrollRightAction: true,
             ),
@@ -289,7 +290,11 @@ void main() {
           expect(tester.getSize(tickedRow).height, greaterThanOrEqualTo(48));
           expect(
             tester.getSemantics(tickedRow),
-            matchesSemantics(label: 'Stretch, done', isButton: true),
+            matchesSemantics(
+              label: 'Stretch, done',
+              isButton: true,
+              hasLongPressAction: true,
+            ),
           );
         } finally {
           semantics.dispose();

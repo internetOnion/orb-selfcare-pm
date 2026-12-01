@@ -703,4 +703,83 @@ void main() {
       },
     );
   });
+
+  group('Home Today\'s Habits card entry points', () {
+    testWidgets(
+      'tapping Add on Home opens suggestions and returns with the new Habit shown',
+      (tester) async {
+        await pumpApp(tester, now: wednesday);
+
+        final addButton = find.byKey(const ValueKey('habits-add-button'));
+        await tester.scrollUntilVisible(addButton, 200);
+        await tester.tap(addButton);
+        await tester.pumpAndSettle();
+
+        expect(location(), HabitRoutes.add);
+
+        await tester.tap(find.byKey(const ValueKey('habit-suggestion-water')));
+        await tester.pumpAndSettle();
+        expect(location(), HabitRoutes.setup);
+
+        await tester.tap(find.byKey(const ValueKey('habit-submit')));
+        await tester.pumpAndSettle();
+
+        expect(location(), '/home');
+        expect(find.text(HabitSetupCopy.suggestionWater), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'long-pressing a Habit row on Home opens the row menu to edit or delete',
+      (tester) async {
+        late int id;
+        await pumpApp(
+          tester,
+          now: wednesday,
+          seed: (r) async {
+            id = await r.add(
+              title: 'Drink water',
+              time: HabitTime.morning,
+              repeatDays: everyDayWeekdays,
+            );
+          },
+        );
+
+        final row = find.byKey(ValueKey('habit-row-$id'));
+        await tester.scrollUntilVisible(row, 200);
+        await tester.drag(find.byType(ListView), const Offset(0, -250));
+        await tester.pumpAndSettle();
+
+        // Long-press → Edit Habit → pre-filled setup → save updates the row.
+        await tester.longPress(row);
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const ValueKey('habit-menu-edit')));
+        await tester.pumpAndSettle();
+
+        expect(location(), HabitRoutes.edit(id));
+        await tester.enterText(
+          find.byKey(const ValueKey('habit-name-field')),
+          'Drink warm water',
+        );
+        await tester.tap(find.byKey(const ValueKey('habit-submit')));
+        await tester.pumpAndSettle();
+
+        expect(location(), '/home');
+        expect(find.text('Drink warm water'), findsOneWidget);
+
+        // Long-press → Delete Habit → confirm archives and removes the row.
+        await tester.longPress(find.byKey(ValueKey('habit-row-$id')));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const ValueKey('habit-menu-delete')));
+        await tester.pumpAndSettle();
+        expect(find.text(HabitSetupCopy.deleteTitle), findsOneWidget);
+
+        await tester.tap(find.byKey(const ValueKey('habit-delete-confirm')));
+        await tester.pumpAndSettle();
+
+        expect(find.byKey(ValueKey('habit-row-$id')), findsNothing);
+        expect(await repo.listActive(), isEmpty);
+      },
+    );
+  });
 }
