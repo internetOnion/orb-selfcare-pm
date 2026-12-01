@@ -6,6 +6,7 @@
 library;
 
 import '../app/theme/tokens.dart';
+import '../data/habit/habit.dart';
 import '../data/profile/profile.dart';
 import '../features/check_in/mood_level.dart';
 import 'pig_pose.dart';
@@ -284,4 +285,88 @@ abstract final class CheckInCopy {
   /// level face, and the label on Home's Today card.
   static String levelSemantics(MoodLevel level) =>
       'Feeling ${levelName[level]}';
+}
+
+/// Text for adding, editing, deleting and repeating Habits
+/// (PMG6-79, PMG6-80, PMG6-83).
+abstract final class HabitSetupCopy {
+  // Suggestions picker (PMG6-79)
+  static const addTitle = 'Add a Habit';
+  static const suggestionsIntro =
+      'Start small with an idea, or write your own.';
+  static const suggestionsHeading = 'Suggested Habits';
+  static const addMyOwn = 'Add my own';
+  static const addMyOwnSubtitle = 'Write a Habit in your own words';
+
+  // Setup screen (PMG6-79, PMG6-80, PMG6-83)
+  static const setupAddTitle = 'New Habit';
+  static const setupEditTitle = 'Edit Habit';
+  static const nameLabel = 'Name';
+  static const nameHint = 'e.g. Drink a glass of water';
+  static const nameEmptyError = 'Give your Habit a name first.';
+  static const nameMaxLength = 60;
+
+  static const repeatLabel = 'Repeat';
+  static const repeatEveryDay = 'Every day';
+  static const repeatWeekdays = 'Weekdays';
+  static const repeatCustom = 'Choose days';
+  static const atLeastOneDayNote = 'Pick at least one day.';
+  static const repeatPastTicksNote =
+      'Changes start today and keep your past ticks.';
+
+  static const weekdayShort = {
+    DateTime.monday: 'Mon',
+    DateTime.tuesday: 'Tue',
+    DateTime.wednesday: 'Wed',
+    DateTime.thursday: 'Thu',
+    DateTime.friday: 'Fri',
+    DateTime.saturday: 'Sat',
+    DateTime.sunday: 'Sun',
+  };
+
+  static const weekdayFull = {
+    DateTime.monday: 'Monday',
+    DateTime.tuesday: 'Tuesday',
+    DateTime.wednesday: 'Wednesday',
+    DateTime.thursday: 'Thursday',
+    DateTime.friday: 'Friday',
+    DateTime.saturday: 'Saturday',
+    DateTime.sunday: 'Sunday',
+  };
+
+  static const timeLabel = 'Time of day';
+  static const timeName = {
+    HabitTime.morning: 'Morning',
+    HabitTime.afternoon: 'Afternoon',
+    HabitTime.evening: 'Evening',
+    HabitTime.anytime: 'Anytime',
+  };
+
+  /// Shown softly when the user has 8 or more active Habits — never a block.
+  static String overLimitNote(int activeCount, {required bool isEditing}) {
+    if (!isEditing && activeCount == 8) {
+      return 'You already have 8 active Habits. Keeping your list small '
+          'makes it easier to stick with — you can still add this one.';
+    }
+    return 'You have $activeCount active Habits. Keeping your list small '
+        'makes it easier to stick with — there is no limit.';
+  }
+
+  static const addButton = 'Add Habit';
+  static const saveButton = 'Save changes';
+  static const saveFailed = "I couldn't save that. Please try again.";
+
+  // Edit / discard / delete (PMG6-80)
+  static const editAction = 'Edit Habit';
+  static const deleteAction = 'Delete Habit';
+  static const discardTitle = 'Discard changes?';
+  static const discardBody = 'Your edits have not been saved yet.';
+  static const keepEditing = 'Keep editing';
+  static const discardConfirm = 'Discard';
+  static const deleteTitle = 'Delete Habit?';
+  static String deleteBody(String title) =>
+      '"$title" will disappear from your Habits tab. Past ticks stay saved.';
+  static const cancel = 'Cancel';
+  static const deleteConfirm = 'Delete';
+  static const habitNotFound = 'That Habit could not be found.';
 }

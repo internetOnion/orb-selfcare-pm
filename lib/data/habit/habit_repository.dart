@@ -115,6 +115,23 @@ class HabitRepository {
     return _sorted(rows.map(_toHabit));
   }
 
+  /// Watches every Habit that isn't archived, by time of day, then
+  /// [Habit.sortOrder]. Updates on every add, edit and archive.
+  Stream<List<Habit>> watchActive() {
+    return (_db.select(_db.habits)..where((h) => h.archived.not()))
+        .watch()
+        .map((rows) => _sorted(rows.map(_toHabit)));
+  }
+
+  /// The active (non-archived) Habit with [id], or null if missing or
+  /// archived.
+  Future<Habit?> getById(int id) async {
+    final row = await (_db.select(
+      _db.habits,
+    )..where((h) => h.id.equals(id) & h.archived.not())).getSingleOrNull();
+    return row == null ? null : _toHabit(row);
+  }
+
   /// Ticks Habit [id] for today. Ticking twice keeps the first tick.
   ///
   /// Throws a [StateError] if the Habit is archived, missing or not due
@@ -231,6 +248,11 @@ final habitRepositoryProvider = Provider<HabitRepository>(
     ref.watch(appDatabaseProvider),
     now: ref.watch(clockProvider),
   ),
+);
+
+/// All active (non-archived) Habits across all repeat days. Updates live.
+final activeHabitsProvider = StreamProvider<List<Habit>>(
+  (ref) => ref.watch(habitRepositoryProvider).watchActive(),
 );
 
 /// Today's due Habits with their ticked flags. Updates live.

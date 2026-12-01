@@ -1,0 +1,53 @@
+import 'package:flutter/widgets.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../data/habit/habit.dart';
+import 'add_habit_screen.dart';
+import 'habit_setup_screen.dart';
+import 'habit_suggestions.dart';
+
+/// Top-level routes for adding and editing Habits (PMG6-79, PMG6-80, PMG6-83).
+///
+/// They sit outside the tab shell so the bottom bar stays hidden while adding
+/// or editing a Habit, matching `/check-in`.
+abstract final class HabitRoutes {
+  static const add = '/habits/add';
+  static const setup = '/habits/setup';
+  static const editPattern = '/habits/:id/edit';
+
+  static String edit(int id) => '/habits/$id/edit';
+
+  /// Opens the Add Habit suggestions screen.
+  static Future<bool?> openAdd(BuildContext context) =>
+      context.push<bool>(add);
+
+  /// Opens the pre-filled Habit setup screen to edit or delete [habit].
+  static Future<bool?> openEdit(BuildContext context, Habit habit) =>
+      context.push<bool>(edit(habit.id), extra: habit);
+
+  /// The top-level routes to register in `lib/app/router.dart`.
+  static List<GoRoute> routes() => [
+    GoRoute(path: add, builder: (_, _) => const AddHabitScreen()),
+    GoRoute(
+      path: setup,
+      builder: (_, state) {
+        final extra = state.extra;
+        return HabitSetupScreen(
+          habit: extra is Habit ? extra : null,
+          suggestion: extra is HabitSuggestion ? extra : null,
+        );
+      },
+    ),
+    GoRoute(
+      path: editPattern,
+      builder: (_, state) {
+        final extra = state.extra;
+        final id = int.tryParse(state.pathParameters['id'] ?? '');
+        return HabitSetupScreen(
+          habit: extra is Habit ? extra : null,
+          habitId: id,
+        );
+      },
+    ),
+  ];
+}

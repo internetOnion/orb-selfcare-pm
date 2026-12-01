@@ -163,6 +163,42 @@ void main() {
       expect(await db.select(db.habits).get(), hasLength(1));
       expect(await db.select(db.habitLog).get(), hasLength(1));
     });
+
+    test('getById returns active Habits and null for missing or archived', () async {
+      final id = await addHabit('Water', days: {thursday});
+
+      final found = await repo.getById(id);
+      expect(found?.id, id);
+      expect(found?.title, 'Water');
+      expect(found?.repeatDays, {thursday});
+      expect(await repo.getById(999), isNull);
+
+      await repo.archive(id);
+      expect(await repo.getById(id), isNull);
+    });
+
+    test('watchActive emits all non-archived Habits regardless of due day', () async {
+      final emitted = <List<String>>[];
+      final sub = repo.watchActive().listen(
+        (list) => emitted.add([for (final h in list) h.title]),
+      );
+      addTearDown(sub.cancel);
+
+      await pumpEventQueue();
+      final wedId = await addHabit('Wed walk', days: {wednesday});
+      await pumpEventQueue();
+      await addHabit('Thu gym', days: {thursday});
+      await pumpEventQueue();
+      await repo.archive(wedId);
+      await pumpEventQueue();
+
+      expect(emitted, [
+        <String>[],
+        ['Wed walk'],
+        ['Wed walk', 'Thu gym'],
+        ['Thu gym'],
+      ]);
+    });
   });
 
   group('tick and untick', () {
