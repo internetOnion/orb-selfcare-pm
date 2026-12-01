@@ -227,6 +227,10 @@ abstract final class HomeCopy {
       'Checked in at $time · Tap to edit';
   static const todayEmptyTitle = 'No check-in yet today';
   static const todayEmptyBody = 'One tap is enough. It takes a few seconds.';
+
+  // Today's Habits card on Home (PMG6-81)
+  static const habitsLabel = 'Habits';
+  static String habitsProgress(int done, int total) => '$done of $total done';
 }
 
 /// Text for the daily check-in.
@@ -287,11 +291,10 @@ abstract final class CheckInCopy {
       'Feeling ${levelName[level]}';
 }
 
-/// Text for Today's Habits on Home (PMG6-78, PMG6-81).
+/// Text for the Habits tab (PMG6-78, PMG6-81).
 abstract final class HabitsCopy {
-  static const title = "Today's Habits";
-  static const add = 'Add';
-  static const addTooltip = 'Add habit';
+  static const title = 'Habits';
+  static const add = 'Add habit';
   static const doneGroup = 'Done';
 
   static String progress(int done, int total) => '$done of $total';
@@ -306,9 +309,6 @@ abstract final class HabitsCopy {
   /// What TalkBack reads for a Habit row, e.g. "Drink water, not done".
   static String rowSemantics(String title, {required bool ticked}) =>
       ticked ? '$title, done' : '$title, not done';
-
-  static const emptyTitle = 'No habits due today';
-  static const emptyBody = 'Add a small daily habit whenever you are ready.';
 
   // Tick and undo (PMG6-81)
   static const tickedSnackbar = 'Nice, done';
