@@ -371,6 +371,7 @@ abstract final class HabitSetupCopy {
   static const saveButton = 'Save changes';
   static const saveFailed = "I couldn't save that. Please try again.";
   static const loadFailed = "I couldn't load that Habit. Please try again.";
+  static const retry = 'Try again';
 
   // Edit / discard / delete (PMG6-80)
   static const editAction = 'Edit Habit';

@@ -26,10 +26,13 @@ class _FakeHabitRepository extends HabitRepository {
     super.now,
     this.addGate,
     this.getByIdError,
+    this.failGetByIdOnce = false,
   });
 
   final Completer<void>? addGate;
   final Object? getByIdError;
+  final bool failGetByIdOnce;
+  int _getByIdCalls = 0;
 
   @override
   Future<int> add({
@@ -43,7 +46,10 @@ class _FakeHabitRepository extends HabitRepository {
 
   @override
   Future<Habit?> getById(int id) async {
-    if (getByIdError != null) throw getByIdError!;
+    _getByIdCalls++;
+    if (getByIdError != null && (!failGetByIdOnce || _getByIdCalls == 1)) {
+      throw getByIdError!;
+    }
     return super.getById(id);
   }
 }
@@ -565,29 +571,86 @@ void main() {
     );
 
     testWidgets(
-      'database error while loading reports the error and shows loadFailed',
+      'database error while loading reports the error, shows loadFailed, and Retry recovers',
       (tester) async {
         final reported = <FlutterErrorDetails>[];
         final previousOnError = FlutterError.onError;
         FlutterError.onError = reported.add;
         addTearDown(() => FlutterError.onError = previousOnError);
 
+        late int id;
         await pumpApp(
           tester,
+          seed: (r) async {
+            id = await r.add(
+              title: 'Morning stretch',
+              time: HabitTime.morning,
+              repeatDays: everyDayWeekdays,
+            );
+          },
           createRepo: (database, clock) => _FakeHabitRepository(
             database,
             now: clock,
             getByIdError: StateError('db read failed'),
+            failGetByIdOnce: true,
           ),
         );
 
-        router.push(HabitRoutes.edit(42));
+        router.push(HabitRoutes.edit(id));
         await tester.pumpAndSettle();
 
         expect(find.text(HabitSetupCopy.loadFailed), findsOneWidget);
         expect(find.text(HabitSetupCopy.habitNotFound), findsNothing);
+        expect(find.byKey(const ValueKey('habit-load-retry')), findsOneWidget);
         expect(reported, hasLength(1));
         expect(reported.single.exception, isA<StateError>());
+
+        // Tapping Retry reloads the Habit successfully.
+        await tester.tap(find.byKey(const ValueKey('habit-load-retry')));
+        await tester.pumpAndSettle();
+
+        expect(find.text(HabitSetupCopy.loadFailed), findsNothing);
+        final field = tester.widget<TextField>(
+          find.byKey(const ValueKey('habit-name-field')),
+        );
+        expect(field.controller?.text, 'Morning stretch');
+      },
+    );
+
+    testWidgets(
+      'over-limit note stays visible on Add screen during setup slide-in',
+      (tester) async {
+        await pumpApp(
+          tester,
+          seed: (r) async {
+            for (var i = 1; i <= 8; i++) {
+              await r.add(
+                title: 'Habit $i',
+                time: HabitTime.anytime,
+                repeatDays: everyDayWeekdays,
+              );
+            }
+          },
+        );
+
+        router.push(HabitRoutes.add);
+        await tester.pumpAndSettle();
+        expect(
+          find.byKey(const ValueKey('add-habit-over-limit-note')),
+          findsOneWidget,
+        );
+
+        await tester.tap(find.byKey(const ValueKey('habit-add-own')));
+        // Mid-transition frame: Add screen is still animating out and keeps its note.
+        await tester.pump(const Duration(milliseconds: 50));
+        expect(
+          find.byKey(
+            const ValueKey('add-habit-over-limit-note'),
+            skipOffstage: false,
+          ),
+          findsOneWidget,
+        );
+        await tester.pumpAndSettle();
       },
     );
 

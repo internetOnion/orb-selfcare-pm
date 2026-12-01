@@ -22,16 +22,17 @@ class AddHabitScreen extends ConsumerStatefulWidget {
 }
 
 class _AddHabitScreenState extends ConsumerState<AddHabitScreen> {
-  bool _inSetup = false;
+  bool _opening = false;
   bool _closing = false;
 
   Future<void> _openSetup({HabitSuggestion? suggestion}) async {
-    if (_inSetup || _closing) return;
-    setState(() => _inSetup = true);
+    if (_opening || _closing) return;
+    _opening = true;
     final saved = await context.push<bool>(
       HabitRoutes.setup,
       extra: suggestion,
     );
+    _opening = false;
     if (!mounted) return;
     if (saved == true) {
       setState(() => _closing = true);
@@ -40,9 +41,7 @@ class _AddHabitScreenState extends ConsumerState<AddHabitScreen> {
       } else {
         context.go('/home');
       }
-      return;
     }
-    setState(() => _inSetup = false);
   }
 
   void _close() {
@@ -57,12 +56,10 @@ class _AddHabitScreenState extends ConsumerState<AddHabitScreen> {
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
     final activeCount = ref.watch(activeHabitsProvider).value?.length ?? 0;
-    // Hide the note while setup is open or closing after a save so adding the
-    // 8th Habit doesn't flash the over-limit banner during the pop animation.
+    // Hide the note only while closing after a save, so it doesn't disappear
+    // early during setup slide-in and doesn't flash on the way out.
     final showOverLimit =
-        !_inSetup &&
-        !_closing &&
-        isOverGentleHabitLimit(activeCount, isEditing: false);
+        !_closing && isOverGentleHabitLimit(activeCount, isEditing: false);
 
     return Scaffold(
       appBar: AppBar(

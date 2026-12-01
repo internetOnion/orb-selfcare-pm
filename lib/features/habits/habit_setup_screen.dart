@@ -155,6 +155,17 @@ class _HabitSetupScreenState extends ConsumerState<HabitSetupScreen> {
     }
   }
 
+  Future<void> _retryLoad() async {
+    final id = widget.habitId;
+    if (id == null || _loading) return;
+    setState(() {
+      _loadFailed = false;
+      _notFound = false;
+      _loading = true;
+    });
+    await _loadHabit(id);
+  }
+
   @override
   void dispose() {
     _title.dispose();
@@ -321,12 +332,25 @@ class _HabitSetupScreenState extends ConsumerState<HabitSetupScreen> {
               ? Center(
                   child: Padding(
                     padding: const EdgeInsets.all(OrbSpacing.screen),
-                    child: Text(
-                      _loadFailed
-                          ? HabitSetupCopy.loadFailed
-                          : HabitSetupCopy.habitNotFound,
-                      style: text.bodyLarge,
-                      textAlign: TextAlign.center,
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          _loadFailed
+                              ? HabitSetupCopy.loadFailed
+                              : HabitSetupCopy.habitNotFound,
+                          style: text.bodyLarge,
+                          textAlign: TextAlign.center,
+                        ),
+                        if (_loadFailed) ...[
+                          const SizedBox(height: OrbSpacing.lg),
+                          OutlinedButton(
+                            key: const ValueKey('habit-load-retry'),
+                            onPressed: _retryLoad,
+                            child: const Text(HabitSetupCopy.retry),
+                          ),
+                        ],
+                      ],
                     ),
                   ),
                 )
