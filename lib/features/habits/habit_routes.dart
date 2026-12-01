@@ -42,11 +42,11 @@ abstract final class HabitRoutes {
       path: editPattern,
       builder: (_, state) {
         final extra = state.extra;
+        if (extra is Habit) {
+          return HabitSetupScreen(habit: extra);
+        }
         final id = int.tryParse(state.pathParameters['id'] ?? '');
-        return HabitSetupScreen(
-          habit: extra is Habit ? extra : null,
-          habitId: id,
-        );
+        return HabitSetupScreen(habitId: id, isEditRoute: true);
       },
     ),
   ];

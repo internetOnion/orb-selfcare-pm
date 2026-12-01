@@ -17,6 +17,7 @@ class HabitSetupScreen extends ConsumerStatefulWidget {
     super.key,
     this.habit,
     this.habitId,
+    this.isEditRoute = false,
     this.suggestion,
   });
 
@@ -25,6 +26,10 @@ class HabitSetupScreen extends ConsumerStatefulWidget {
 
   /// Provided when navigating to `/habits/:id/edit` without [habit] in extra.
   final int? habitId;
+
+  /// True when opened via an edit route, so an unparseable or missing id
+  /// shows the not-found state instead of falling back to add mode.
+  final bool isEditRoute;
 
   /// Provided when adding from a suggested Habit.
   final HabitSuggestion? suggestion;
@@ -39,6 +44,7 @@ class _HabitSetupScreenState extends ConsumerState<HabitSetupScreen> {
   Habit? _editingHabit;
   bool _loading = false;
   bool _notFound = false;
+  bool _loadFailed = false;
   bool _saving = false;
 
   late String _initialTitle;
@@ -52,10 +58,11 @@ class _HabitSetupScreenState extends ConsumerState<HabitSetupScreen> {
   String? _titleError;
   bool _showMinDayNote = false;
 
-  bool get _isEditing => _editingHabit != null || widget.habitId != null;
+  bool get _isEditing =>
+      widget.isEditRoute || _editingHabit != null || widget.habitId != null;
 
   bool get _hasUnsavedChanges {
-    if (_loading || _notFound || _saving) return false;
+    if (_loading || _notFound || _loadFailed || _saving) return false;
     return hasUnsavedHabitChanges(
       initialTitle: _initialTitle,
       initialTime: _initialTime,
@@ -82,6 +89,14 @@ class _HabitSetupScreenState extends ConsumerState<HabitSetupScreen> {
       _preset = RepeatPreset.everyDay;
       _loading = true;
       _loadHabit(widget.habitId!);
+    } else if (widget.isEditRoute) {
+      _initialTitle = '';
+      _initialTime = HabitTime.anytime;
+      _initialRepeatDays = {...everyDayWeekdays};
+      _time = _initialTime;
+      _repeatDays = {..._initialRepeatDays};
+      _preset = RepeatPreset.everyDay;
+      _notFound = true;
     } else if (suggestion != null) {
       _initialTitle = suggestion.title;
       _initialTime = suggestion.defaultTime;
@@ -112,21 +127,32 @@ class _HabitSetupScreenState extends ConsumerState<HabitSetupScreen> {
   }
 
   Future<void> _loadHabit(int id) async {
-    Habit? loaded;
     try {
-      loaded = await ref.read(habitRepositoryProvider).getById(id);
-    } catch (_) {
-      loaded = null;
+      final loaded = await ref.read(habitRepositoryProvider).getById(id);
+      if (!mounted) return;
+      setState(() {
+        _loading = false;
+        if (loaded == null) {
+          _notFound = true;
+        } else {
+          _applyHabit(loaded);
+        }
+      });
+    } catch (error, stackTrace) {
+      FlutterError.reportError(
+        FlutterErrorDetails(
+          exception: error,
+          stack: stackTrace,
+          library: 'habits',
+          context: ErrorDescription('while loading Habit $id'),
+        ),
+      );
+      if (!mounted) return;
+      setState(() {
+        _loading = false;
+        _loadFailed = true;
+      });
     }
-    if (!mounted) return;
-    setState(() {
-      _loading = false;
-      if (loaded == null) {
-        _notFound = true;
-      } else {
-        _applyHabit(loaded);
-      }
-    });
   }
 
   @override
@@ -190,7 +216,15 @@ class _HabitSetupScreenState extends ConsumerState<HabitSetupScreen> {
       }
       if (!mounted) return;
       _close(saved: true);
-    } catch (_) {
+    } catch (error, stackTrace) {
+      FlutterError.reportError(
+        FlutterErrorDetails(
+          exception: error,
+          stack: stackTrace,
+          library: 'habits',
+          context: ErrorDescription('while saving a Habit'),
+        ),
+      );
       if (!mounted) return;
       setState(() => _saving = false);
       ScaffoldMessenger.of(context).showSnackBar(
@@ -209,7 +243,15 @@ class _HabitSetupScreenState extends ConsumerState<HabitSetupScreen> {
       await ref.read(habitRepositoryProvider).archive(editing.id);
       if (!mounted) return;
       _close(saved: true);
-    } catch (_) {
+    } catch (error, stackTrace) {
+      FlutterError.reportError(
+        FlutterErrorDetails(
+          exception: error,
+          stack: stackTrace,
+          library: 'habits',
+          context: ErrorDescription('while deleting Habit ${editing.id}'),
+        ),
+      );
       if (!mounted) return;
       setState(() => _saving = false);
       ScaffoldMessenger.of(context).showSnackBar(
@@ -219,6 +261,7 @@ class _HabitSetupScreenState extends ConsumerState<HabitSetupScreen> {
   }
 
   Future<void> _handleBack() async {
+    if (_saving) return;
     if (!_hasUnsavedChanges) {
       _close(saved: false);
       return;
@@ -244,17 +287,17 @@ class _HabitSetupScreenState extends ConsumerState<HabitSetupScreen> {
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
     final activeCount = ref.watch(activeHabitsProvider).value?.length ?? 0;
-    final showOverLimit = isOverGentleHabitLimit(
-      activeCount,
-      isEditing: _isEditing,
-    );
+    final showOverLimit =
+        !_saving &&
+        isOverGentleHabitLimit(activeCount, isEditing: _isEditing);
     final repeatChangedInEdit =
         _editingHabit != null && !sameWeekdays(_repeatDays, _initialRepeatDays);
 
     return PopScope(
-      canPop: !_hasUnsavedChanges,
+      canPop: !_saving && !_hasUnsavedChanges,
       onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) _confirmDiscardAndPop();
+        if (didPop || _saving) return;
+        _confirmDiscardAndPop();
       },
       child: Scaffold(
         appBar: AppBar(
@@ -266,7 +309,7 @@ class _HabitSetupScreenState extends ConsumerState<HabitSetupScreen> {
           ),
           leading: IconButton(
             key: const ValueKey('habit-setup-back'),
-            onPressed: _handleBack,
+            onPressed: _saving ? null : _handleBack,
             icon: const Icon(Icons.chevron_left, size: 28),
             tooltip: OnboardingCopy.back,
           ),
@@ -274,12 +317,14 @@ class _HabitSetupScreenState extends ConsumerState<HabitSetupScreen> {
         body: SafeArea(
           child: _loading
               ? const Center(child: CircularProgressIndicator())
-              : _notFound
+              : _notFound || _loadFailed
               ? Center(
                   child: Padding(
                     padding: const EdgeInsets.all(OrbSpacing.screen),
                     child: Text(
-                      HabitSetupCopy.habitNotFound,
+                      _loadFailed
+                          ? HabitSetupCopy.loadFailed
+                          : HabitSetupCopy.habitNotFound,
                       style: text.bodyLarge,
                       textAlign: TextAlign.center,
                     ),
@@ -304,6 +349,7 @@ class _HabitSetupScreenState extends ConsumerState<HabitSetupScreen> {
                                 key: const ValueKey('habit-over-limit-note'),
                                 text: HabitSetupCopy.overLimitNote(
                                   activeCount,
+                                  limit: gentleHabitLimit,
                                   isEditing: _isEditing,
                                 ),
                               ),

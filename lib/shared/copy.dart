@@ -298,11 +298,21 @@ abstract final class HabitSetupCopy {
   static const addMyOwn = 'Add my own';
   static const addMyOwnSubtitle = 'Write a Habit in your own words';
 
+  // Suggested Habit titles (PMG6-79)
+  static const suggestionWater = 'Drink a glass of water';
+  static const suggestionOutside = 'Go outside for 5 minutes';
+  static const suggestionPhoneAway = 'Put the phone away before bed';
+  static const suggestionStretch = 'Stretch for 2 minutes';
+  static const suggestionMeal = 'Eat a proper meal';
+  static const suggestionBreaths = 'Take 3 slow breaths';
+  static const suggestionGoodThing = 'Write down one good thing';
+  static const suggestionMessage = 'Message someone you care about';
+
   // Setup screen (PMG6-79, PMG6-80, PMG6-83)
   static const setupAddTitle = 'New Habit';
   static const setupEditTitle = 'Edit Habit';
   static const nameLabel = 'Name';
-  static const nameHint = 'e.g. Drink a glass of water';
+  static const nameHint = 'e.g. $suggestionWater';
   static const nameEmptyError = 'Give your Habit a name first.';
   static const nameMaxLength = 60;
 
@@ -342,10 +352,15 @@ abstract final class HabitSetupCopy {
     HabitTime.anytime: 'Anytime',
   };
 
-  /// Shown softly when the user has 8 or more active Habits — never a block.
-  static String overLimitNote(int activeCount, {required bool isEditing}) {
-    if (!isEditing && activeCount == 8) {
-      return 'You already have 8 active Habits. Keeping your list small '
+  /// Shown softly when the user has reached or passed [limit] active Habits —
+  /// never a block.
+  static String overLimitNote(
+    int activeCount, {
+    required int limit,
+    required bool isEditing,
+  }) {
+    if (!isEditing && activeCount == limit) {
+      return 'You already have $limit active Habits. Keeping your list small '
           'makes it easier to stick with — you can still add this one.';
     }
     return 'You have $activeCount active Habits. Keeping your list small '
@@ -355,6 +370,7 @@ abstract final class HabitSetupCopy {
   static const addButton = 'Add Habit';
   static const saveButton = 'Save changes';
   static const saveFailed = "I couldn't save that. Please try again.";
+  static const loadFailed = "I couldn't load that Habit. Please try again.";
 
   // Edit / discard / delete (PMG6-80)
   static const editAction = 'Edit Habit';

@@ -14,27 +14,38 @@ import 'habit_suggestions.dart';
 /// Shows eight gentle suggested Habits alongside "Add my own". Picking either
 /// opens the single Habit setup screen; when the user saves there, this screen
 /// closes too so they land straight back on the Habits tab.
-class AddHabitScreen extends ConsumerWidget {
+class AddHabitScreen extends ConsumerStatefulWidget {
   const AddHabitScreen({super.key});
 
-  Future<void> _openSetup(
-    BuildContext context, {
-    HabitSuggestion? suggestion,
-  }) async {
+  @override
+  ConsumerState<AddHabitScreen> createState() => _AddHabitScreenState();
+}
+
+class _AddHabitScreenState extends ConsumerState<AddHabitScreen> {
+  bool _inSetup = false;
+  bool _closing = false;
+
+  Future<void> _openSetup({HabitSuggestion? suggestion}) async {
+    if (_inSetup || _closing) return;
+    setState(() => _inSetup = true);
     final saved = await context.push<bool>(
       HabitRoutes.setup,
       extra: suggestion,
     );
-    if (saved == true && context.mounted) {
+    if (!mounted) return;
+    if (saved == true) {
+      setState(() => _closing = true);
       if (context.canPop()) {
         context.pop(true);
       } else {
         context.go('/home');
       }
+      return;
     }
+    setState(() => _inSetup = false);
   }
 
-  void _close(BuildContext context) {
+  void _close() {
     if (context.canPop()) {
       context.pop(false);
     } else {
@@ -43,10 +54,15 @@ class AddHabitScreen extends ConsumerWidget {
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
     final activeCount = ref.watch(activeHabitsProvider).value?.length ?? 0;
-    final showOverLimit = isOverGentleHabitLimit(activeCount, isEditing: false);
+    // Hide the note while setup is open or closing after a save so adding the
+    // 8th Habit doesn't flash the over-limit banner during the pop animation.
+    final showOverLimit =
+        !_inSetup &&
+        !_closing &&
+        isOverGentleHabitLimit(activeCount, isEditing: false);
 
     return Scaffold(
       appBar: AppBar(
@@ -54,7 +70,7 @@ class AddHabitScreen extends ConsumerWidget {
         title: const Text(HabitSetupCopy.addTitle),
         leading: IconButton(
           key: const ValueKey('add-habit-back'),
-          onPressed: () => _close(context),
+          onPressed: _close,
           icon: const Icon(Icons.chevron_left, size: 28),
           tooltip: OnboardingCopy.back,
         ),
@@ -98,6 +114,7 @@ class AddHabitScreen extends ConsumerWidget {
                       child: Text(
                         HabitSetupCopy.overLimitNote(
                           activeCount,
+                          limit: gentleHabitLimit,
                           isEditing: false,
                         ),
                         style: text.bodyMedium?.copyWith(color: OrbColors.ink),
@@ -108,7 +125,7 @@ class AddHabitScreen extends ConsumerWidget {
               ),
             ],
             const SizedBox(height: OrbSpacing.lg),
-            _AddOwnCard(onTap: () => _openSetup(context)),
+            _AddOwnCard(onTap: () => _openSetup()),
             const SizedBox(height: OrbSpacing.xl),
             Semantics(
               header: true,
@@ -134,7 +151,6 @@ class AddHabitScreen extends ConsumerWidget {
                     _SuggestionRow(
                       suggestion: suggestedHabits[i],
                       onTap: () => _openSetup(
-                        context,
                         suggestion: suggestedHabits[i],
                       ),
                     ),

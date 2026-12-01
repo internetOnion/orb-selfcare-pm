@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -17,6 +19,35 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../helpers/test_database.dart';
 
+/// Repository wrapper that lets tests pause writes or simulate load errors.
+class _FakeHabitRepository extends HabitRepository {
+  _FakeHabitRepository(
+    super.db, {
+    super.now,
+    this.addGate,
+    this.getByIdError,
+  });
+
+  final Completer<void>? addGate;
+  final Object? getByIdError;
+
+  @override
+  Future<int> add({
+    required String title,
+    required HabitTime time,
+    required Set<int> repeatDays,
+  }) async {
+    if (addGate != null) await addGate!.future;
+    return super.add(title: title, time: time, repeatDays: repeatDays);
+  }
+
+  @override
+  Future<Habit?> getById(int id) async {
+    if (getByIdError != null) throw getByIdError!;
+    return super.getById(id);
+  }
+}
+
 void main() {
   // 2026-11-18 is a Wednesday.
   final wednesday = DateTime(2026, 11, 18, 9, 30);
@@ -29,6 +60,8 @@ void main() {
     WidgetTester tester, {
     DateTime? now,
     Future<void> Function(HabitRepository repo)? seed,
+    HabitRepository Function(AppDatabase db, DateTime Function() clock)?
+    createRepo,
   }) async {
     SharedPreferences.setMockInitialValues({
       'profile.userName': 'Dara',
@@ -42,7 +75,9 @@ void main() {
 
     final clockNow = now ?? wednesday;
     db = memoryDatabase();
-    repo = HabitRepository(db, now: () => clockNow);
+    repo =
+        createRepo?.call(db, () => clockNow) ??
+        HabitRepository(db, now: () => clockNow);
     if (seed != null) await seed(repo);
     router = createRouter();
 
@@ -52,6 +87,7 @@ void main() {
           routerProvider.overrideWithValue(router),
           overrideDatabase(db),
           clockProvider.overrideWithValue(() => clockNow),
+          if (createRepo != null) habitRepositoryProvider.overrideWithValue(repo),
         ],
         child: const OrbApp(),
       ),
@@ -472,6 +508,135 @@ void main() {
         final logs = await db.select(db.habitLog).get();
         expect(logs, hasLength(1));
         expect(logs.single.day, '2026-11-17');
+      },
+    );
+  });
+
+  group('PR review edge cases', () {
+    testWidgets(
+      'pressing Back while a save is running does not pop two screens',
+      (tester) async {
+        final gate = Completer<void>();
+        await pumpApp(
+          tester,
+          createRepo: (database, clock) =>
+              _FakeHabitRepository(database, now: clock, addGate: gate),
+        );
+
+        router.push(HabitRoutes.add);
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const ValueKey('habit-suggestion-water')));
+        await tester.pumpAndSettle();
+
+        // Start saving (paused on gate).
+        await tester.tap(find.byKey(const ValueKey('habit-submit')));
+        await tester.pump();
+
+        // AppBar back and Android system back are both blocked while saving.
+        await tester.tap(find.byKey(const ValueKey('habit-setup-back')));
+        await tester.pump();
+        expect(location(), HabitRoutes.setup);
+
+        await tester.binding.handlePopRoute();
+        await tester.pump();
+        expect(location(), HabitRoutes.setup);
+
+        // Once the write finishes, the flow pops cleanly back to /home.
+        gate.complete();
+        await tester.pumpAndSettle();
+        expect(location(), '/home');
+        expect(await repo.listActive(), hasLength(1));
+      },
+    );
+
+    testWidgets(
+      'invalid edit route /habits/abc/edit shows not-found instead of add mode',
+      (tester) async {
+        await pumpApp(tester);
+
+        router.push('/habits/abc/edit');
+        await tester.pumpAndSettle();
+
+        expect(find.text(HabitSetupCopy.setupEditTitle), findsOneWidget);
+        expect(find.text(HabitSetupCopy.habitNotFound), findsOneWidget);
+        expect(find.byKey(const ValueKey('habit-name-field')), findsNothing);
+        expect(find.byKey(const ValueKey('habit-submit')), findsNothing);
+      },
+    );
+
+    testWidgets(
+      'database error while loading reports the error and shows loadFailed',
+      (tester) async {
+        final reported = <FlutterErrorDetails>[];
+        final previousOnError = FlutterError.onError;
+        FlutterError.onError = reported.add;
+        addTearDown(() => FlutterError.onError = previousOnError);
+
+        await pumpApp(
+          tester,
+          createRepo: (database, clock) => _FakeHabitRepository(
+            database,
+            now: clock,
+            getByIdError: StateError('db read failed'),
+          ),
+        );
+
+        router.push(HabitRoutes.edit(42));
+        await tester.pumpAndSettle();
+
+        expect(find.text(HabitSetupCopy.loadFailed), findsOneWidget);
+        expect(find.text(HabitSetupCopy.habitNotFound), findsNothing);
+        expect(reported, hasLength(1));
+        expect(reported.single.exception, isA<StateError>());
+      },
+    );
+
+    testWidgets(
+      'saving the 8th Habit does not flash the over-limit note while closing',
+      (tester) async {
+        await pumpApp(
+          tester,
+          seed: (r) async {
+            for (var i = 1; i <= 7; i++) {
+              await r.add(
+                title: 'Habit $i',
+                time: HabitTime.anytime,
+                repeatDays: everyDayWeekdays,
+              );
+            }
+          },
+        );
+
+        router.push(HabitRoutes.add);
+        await tester.pumpAndSettle();
+        expect(
+          find.byKey(const ValueKey('add-habit-over-limit-note')),
+          findsNothing,
+        );
+
+        await tester.tap(find.byKey(const ValueKey('habit-suggestion-water')));
+        await tester.pumpAndSettle();
+        expect(
+          find.byKey(const ValueKey('habit-over-limit-note')),
+          findsNothing,
+        );
+
+        await tester.tap(find.byKey(const ValueKey('habit-submit')));
+        // Step through frames during save & pop animations.
+        for (var i = 0; i < 10; i++) {
+          await tester.pump(const Duration(milliseconds: 50));
+          expect(
+            find.byKey(const ValueKey('habit-over-limit-note')),
+            findsNothing,
+          );
+          expect(
+            find.byKey(const ValueKey('add-habit-over-limit-note')),
+            findsNothing,
+          );
+        }
+        await tester.pumpAndSettle();
+        expect(location(), '/home');
+        expect(await repo.listActive(), hasLength(8));
       },
     );
   });
