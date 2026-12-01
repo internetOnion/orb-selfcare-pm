@@ -142,7 +142,16 @@ class AppDatabase extends _$AppDatabase {
   /// Opens `orb.sqlite` in the app's documents folder, or [executor] when
   /// given (drift's generated migration tests pass one).
   AppDatabase([QueryExecutor? executor])
-    : super(executor ?? driftDatabase(name: 'orb'));
+    : super(
+        executor ??
+            driftDatabase(
+              name: 'orb',
+              web: DriftWebOptions(
+                sqlite3Wasm: Uri.parse('sqlite3.wasm'),
+                driftWorker: Uri.parse('drift_worker.js'),
+              ),
+            ),
+      );
 
   /// For tests, e.g. `AppDatabase.forTesting(NativeDatabase.memory())`.
   AppDatabase.forTesting(super.executor);

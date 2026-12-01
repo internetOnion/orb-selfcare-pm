@@ -287,6 +287,34 @@ abstract final class CheckInCopy {
       'Feeling ${levelName[level]}';
 }
 
+/// Text for Today's Habits on Home (PMG6-78, PMG6-81).
+abstract final class HabitsCopy {
+  static const title = "Today's Habits";
+  static const add = 'Add';
+  static const addTooltip = 'Add habit';
+  static const doneGroup = 'Done';
+
+  static String progress(int done, int total) => '$done of $total';
+
+  static const timeName = {
+    HabitTime.morning: 'Morning',
+    HabitTime.afternoon: 'Afternoon',
+    HabitTime.evening: 'Evening',
+    HabitTime.anytime: 'Anytime',
+  };
+
+  /// What TalkBack reads for a Habit row, e.g. "Drink water, not done".
+  static String rowSemantics(String title, {required bool ticked}) =>
+      ticked ? '$title, done' : '$title, not done';
+
+  static const emptyTitle = 'No habits due today';
+  static const emptyBody = 'Add a small daily habit whenever you are ready.';
+
+  // Tick and undo (PMG6-81)
+  static const tickedSnackbar = 'Nice, done';
+  static const undo = 'Undo';
+}
+
 /// Text for adding, editing, deleting and repeating Habits
 /// (PMG6-79, PMG6-80, PMG6-83).
 abstract final class HabitSetupCopy {
@@ -345,12 +373,7 @@ abstract final class HabitSetupCopy {
   };
 
   static const timeLabel = 'Time of day';
-  static const timeName = {
-    HabitTime.morning: 'Morning',
-    HabitTime.afternoon: 'Afternoon',
-    HabitTime.evening: 'Evening',
-    HabitTime.anytime: 'Anytime',
-  };
+  static const timeName = HabitsCopy.timeName;
 
   /// Shown softly when the user has reached or passed [limit] active Habits —
   /// never a block.
@@ -382,7 +405,7 @@ abstract final class HabitSetupCopy {
   static const discardConfirm = 'Discard';
   static const deleteTitle = 'Delete Habit?';
   static String deleteBody(String title) =>
-      '"$title" will disappear from your Habits tab. Past ticks stay saved.';
+      '"$title" will disappear from Today\'s Habits. Past ticks stay saved.';
   static const cancel = 'Cancel';
   static const deleteConfirm = 'Delete';
   static const habitNotFound = 'That Habit could not be found.';
