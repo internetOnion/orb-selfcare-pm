@@ -380,29 +380,41 @@ abstract final class HabitsCopy {
 /// Text for adding, editing, deleting and repeating Habits
 /// (PMG6-79, PMG6-80, PMG6-83).
 abstract final class HabitSetupCopy {
-  // Suggestions picker (PMG6-79)
+  // Adding a Habit by Need (#61)
   static const addTitle = 'Add a Habit';
-  static const suggestionsIntro =
-      'Start small with an idea, or write your own.';
-  static const suggestionsHeading = 'Suggested Habits';
-  static const addMyOwn = 'Add my own';
-  static const addMyOwnSubtitle = 'Write a Habit in your own words';
+  static const needPickerTitle = 'What would you like to care for?';
+  static const needPickerIntro =
+      'Pick a Need to see a few small ideas, or write your own.';
+  static const needPickerOr = 'or';
+  static const createMyOwn = 'Create my own Habit';
+  static const createMyOwnSubtitle = 'Write a Habit in your own words';
+  static const openNeedHint = 'see suggested Habits';
+  static const setUpSuggestionHint = 'set up this Habit';
+  static const setUpOwnHint = 'set up your own Habit';
 
-  // Suggested Habit titles (PMG6-79)
-  static const suggestionWater = 'Drink a glass of water';
-  static const suggestionOutside = 'Go outside for 5 minutes';
-  static const suggestionPhoneAway = 'Put the phone away before bed';
-  static const suggestionStretch = 'Stretch for 2 minutes';
-  static const suggestionMeal = 'Eat a proper meal';
-  static const suggestionBreaths = 'Take 3 slow breaths';
-  static const suggestionGoodThing = 'Write down one good thing';
-  static const suggestionMessage = 'Message someone you care about';
+  /// The heading above a Need's suggested Habits.
+  static String suggestionsTitle(Need need) => switch (need) {
+    Need.calmDown => 'How would you like to calm down?',
+    Need.sleepBetter => 'How would you like to sleep better?',
+    Need.move => 'How would you like to move?',
+    Need.bePresent => 'How would you like to be present?',
+    Need.connect => 'How would you like to connect?',
+    Need.grow => 'How would you like to grow?',
+  };
+  static const suggestionsIntro =
+      'Pick one to start with. You can change anything before you add it.';
+  static const addMyOwn = 'Add my own';
+  static const addMyOwnSubtitle = 'Write your own Habit for this Need';
+
+  /// A suggestion's second line, e.g. "Every day · Morning".
+  static String suggestionDetails(String repeat, String time) =>
+      '$repeat · $time';
 
   // Setup screen (PMG6-79, PMG6-80, PMG6-83)
   static const setupAddTitle = 'New Habit';
   static const setupEditTitle = 'Edit Habit';
   static const nameLabel = 'Name';
-  static const nameHint = 'e.g. $suggestionWater';
+  static const nameHint = 'e.g. ${HabitSuggestionCopy.readTenPages}';
   static const nameEmptyError = 'Give your Habit a name first.';
   static const nameMaxLength = 60;
 
@@ -479,6 +491,59 @@ abstract final class HabitSetupCopy {
   static const habitNotFound = 'That Habit could not be found.';
 }
 
+/// The titles of the suggested Habits, six for each Need (#61), from the
+/// Figma file's Habits row.
+abstract final class HabitSuggestionCopy {
+  // Calm down
+  static const slowBreaths = 'Take 3 slow breaths before class';
+  static const stepOutside = 'Step outside for 5 minutes';
+  static const calmSong = 'Listen to one calm song';
+  static const worryLetGo = 'Write down one worry and let it go';
+  static const coolWaterFace = 'Wash your face with cool water';
+  static const sipWater = 'Sip a glass of water slowly';
+
+  // Sleep better
+  static const phoneAwayBeforeBed = 'Put your phone away 30 minutes before bed';
+  static const noPhoneInBed = 'No phone in bed';
+  static const bedBeforeMidnight = 'Go to bed before midnight';
+  static const sameWakeTime = 'Wake up at the same time';
+  static const noLateCoffee = 'No coffee after 3 pm';
+  static const makeBed = 'Make your bed in the morning';
+
+  // Move
+  static const walkTenMinutes = 'Walk for 10 minutes';
+  static const stretchAfterStudying = 'Stretch for 5 minutes after studying';
+  static const takeStairs = 'Take the stairs';
+  static const tenSquats = 'Do 10 squats';
+  static const danceOneSong = 'Dance to one song';
+  static const walkToClass = 'Walk to class or the market';
+
+  // Be present
+  static const mealWithoutPhone = 'Eat one meal without your phone';
+  static const noticeThreeThings = 'Notice 3 things on the way to class';
+  static const slowCoffee = 'Drink your morning coffee slowly';
+  static const outsideWithoutPhone =
+      'Spend 10 minutes outside without your phone';
+  static const tidyDesk = 'Tidy your desk';
+  static const lookAtSky = 'Look at the sky for one minute';
+
+  // Connect
+  static const messageFriend = 'Message a friend you miss';
+  static const callFamily = 'Call your family';
+  static const mealWithSomeone = 'Eat a meal with someone';
+  static const sayThankYou = 'Say thank you to someone';
+  static const askClassmate = 'Ask a classmate how they are';
+  static const helpSomeone = 'Help someone with something small';
+
+  // Grow
+  static const readTenPages = 'Read 10 pages';
+  static const reviewNotes = "Review today's class notes for 10 minutes";
+  static const englishWords = 'Learn 5 new English words';
+  static const planTopThree = "Plan tomorrow's top 3 things";
+  static const didWell = 'Write one thing you did well today';
+  static const saveMoney = 'Save a little money today';
+}
+
 /// The TalkBack name of each Habit icon in the icon picker (#60).
 abstract final class HabitIconCopy {
   static String name(HabitIcon icon) => switch (icon) {
@@ -490,13 +555,16 @@ abstract final class HabitIconCopy {
     HabitIcon.sun => 'Sun',
     HabitIcon.moon => 'Moon',
     HabitIcon.bed => 'Bed',
+    HabitIcon.alarm => 'Alarm clock',
     HabitIcon.shower => 'Shower',
     HabitIcon.breath => 'Breath of air',
     HabitIcon.calmPose => 'Sitting calmly',
+    HabitIcon.eye => 'Eye',
     HabitIcon.flower => 'Lotus flower',
     HabitIcon.leaf => 'Leaf',
     HabitIcon.park => 'Tree',
     HabitIcon.walk => 'Walking',
+    HabitIcon.stairs => 'Stairs',
     HabitIcon.run => 'Running',
     HabitIcon.stretch => 'Stretching',
     HabitIcon.weights => 'Weights',
@@ -516,6 +584,7 @@ abstract final class HabitIconCopy {
     HabitIcon.art => 'Paint palette',
     HabitIcon.tidy => 'Tidying up',
     HabitIcon.checklist => 'Checklist',
+    HabitIcon.savings => 'Piggy bank',
     HabitIcon.phoneAway => 'Phone away',
     HabitIcon.star => 'Star',
   };
