@@ -2248,6 +2248,422 @@ class EnergyLedgerCompanion extends UpdateCompanion<EnergyLedgerRow> {
   }
 }
 
+class $ExerciseRunsTable extends ExerciseRuns
+    with TableInfo<$ExerciseRunsTable, ExerciseRunRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $ExerciseRunsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _exerciseIdMeta = const VerificationMeta(
+    'exerciseId',
+  );
+  @override
+  late final GeneratedColumn<String> exerciseId = GeneratedColumn<String>(
+    'exercise_id',
+    aliasedName,
+    false,
+    additionalChecks: GeneratedColumn.checkTextLength(minTextLength: 1),
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _startedAtMeta = const VerificationMeta(
+    'startedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> startedAt = GeneratedColumn<DateTime>(
+    'started_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _finishedMeta = const VerificationMeta(
+    'finished',
+  );
+  @override
+  late final GeneratedColumn<bool> finished = GeneratedColumn<bool>(
+    'finished',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("finished" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _moodBeforeMeta = const VerificationMeta(
+    'moodBefore',
+  );
+  @override
+  late final GeneratedColumn<int> moodBefore = GeneratedColumn<int>(
+    'mood_before',
+    aliasedName,
+    true,
+    check: () => ComparableExpr(moodBefore).isBetweenValues(1, 5),
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _moodAfterMeta = const VerificationMeta(
+    'moodAfter',
+  );
+  @override
+  late final GeneratedColumn<int> moodAfter = GeneratedColumn<int>(
+    'mood_after',
+    aliasedName,
+    true,
+    check: () => ComparableExpr(moodAfter).isBetweenValues(1, 5),
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    exerciseId,
+    startedAt,
+    finished,
+    moodBefore,
+    moodAfter,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'exercise_runs';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<ExerciseRunRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('exercise_id')) {
+      context.handle(
+        _exerciseIdMeta,
+        exerciseId.isAcceptableOrUnknown(data['exercise_id']!, _exerciseIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_exerciseIdMeta);
+    }
+    if (data.containsKey('started_at')) {
+      context.handle(
+        _startedAtMeta,
+        startedAt.isAcceptableOrUnknown(data['started_at']!, _startedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_startedAtMeta);
+    }
+    if (data.containsKey('finished')) {
+      context.handle(
+        _finishedMeta,
+        finished.isAcceptableOrUnknown(data['finished']!, _finishedMeta),
+      );
+    }
+    if (data.containsKey('mood_before')) {
+      context.handle(
+        _moodBeforeMeta,
+        moodBefore.isAcceptableOrUnknown(data['mood_before']!, _moodBeforeMeta),
+      );
+    }
+    if (data.containsKey('mood_after')) {
+      context.handle(
+        _moodAfterMeta,
+        moodAfter.isAcceptableOrUnknown(data['mood_after']!, _moodAfterMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  ExerciseRunRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return ExerciseRunRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      exerciseId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}exercise_id'],
+      )!,
+      startedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}started_at'],
+      )!,
+      finished: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}finished'],
+      )!,
+      moodBefore: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}mood_before'],
+      ),
+      moodAfter: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}mood_after'],
+      ),
+    );
+  }
+
+  @override
+  $ExerciseRunsTable createAlias(String alias) {
+    return $ExerciseRunsTable(attachedDatabase, alias);
+  }
+}
+
+class ExerciseRunRow extends DataClass implements Insertable<ExerciseRunRow> {
+  final int id;
+
+  /// The catalogue's stable `Exercise.id`, such as "one-minute-breathing".
+  final String exerciseId;
+  final DateTime startedAt;
+  final bool finished;
+
+  /// The Mood Rating before, 1 (Rough) to 5 (Great), or null if skipped.
+  final int? moodBefore;
+
+  /// The Mood Rating after, 1 (Rough) to 5 (Great), or null if skipped.
+  final int? moodAfter;
+  const ExerciseRunRow({
+    required this.id,
+    required this.exerciseId,
+    required this.startedAt,
+    required this.finished,
+    this.moodBefore,
+    this.moodAfter,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['exercise_id'] = Variable<String>(exerciseId);
+    map['started_at'] = Variable<DateTime>(startedAt);
+    map['finished'] = Variable<bool>(finished);
+    if (!nullToAbsent || moodBefore != null) {
+      map['mood_before'] = Variable<int>(moodBefore);
+    }
+    if (!nullToAbsent || moodAfter != null) {
+      map['mood_after'] = Variable<int>(moodAfter);
+    }
+    return map;
+  }
+
+  ExerciseRunsCompanion toCompanion(bool nullToAbsent) {
+    return ExerciseRunsCompanion(
+      id: Value(id),
+      exerciseId: Value(exerciseId),
+      startedAt: Value(startedAt),
+      finished: Value(finished),
+      moodBefore: moodBefore == null && nullToAbsent
+          ? const Value.absent()
+          : Value(moodBefore),
+      moodAfter: moodAfter == null && nullToAbsent
+          ? const Value.absent()
+          : Value(moodAfter),
+    );
+  }
+
+  factory ExerciseRunRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return ExerciseRunRow(
+      id: serializer.fromJson<int>(json['id']),
+      exerciseId: serializer.fromJson<String>(json['exerciseId']),
+      startedAt: serializer.fromJson<DateTime>(json['startedAt']),
+      finished: serializer.fromJson<bool>(json['finished']),
+      moodBefore: serializer.fromJson<int?>(json['moodBefore']),
+      moodAfter: serializer.fromJson<int?>(json['moodAfter']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'exerciseId': serializer.toJson<String>(exerciseId),
+      'startedAt': serializer.toJson<DateTime>(startedAt),
+      'finished': serializer.toJson<bool>(finished),
+      'moodBefore': serializer.toJson<int?>(moodBefore),
+      'moodAfter': serializer.toJson<int?>(moodAfter),
+    };
+  }
+
+  ExerciseRunRow copyWith({
+    int? id,
+    String? exerciseId,
+    DateTime? startedAt,
+    bool? finished,
+    Value<int?> moodBefore = const Value.absent(),
+    Value<int?> moodAfter = const Value.absent(),
+  }) => ExerciseRunRow(
+    id: id ?? this.id,
+    exerciseId: exerciseId ?? this.exerciseId,
+    startedAt: startedAt ?? this.startedAt,
+    finished: finished ?? this.finished,
+    moodBefore: moodBefore.present ? moodBefore.value : this.moodBefore,
+    moodAfter: moodAfter.present ? moodAfter.value : this.moodAfter,
+  );
+  ExerciseRunRow copyWithCompanion(ExerciseRunsCompanion data) {
+    return ExerciseRunRow(
+      id: data.id.present ? data.id.value : this.id,
+      exerciseId: data.exerciseId.present
+          ? data.exerciseId.value
+          : this.exerciseId,
+      startedAt: data.startedAt.present ? data.startedAt.value : this.startedAt,
+      finished: data.finished.present ? data.finished.value : this.finished,
+      moodBefore: data.moodBefore.present
+          ? data.moodBefore.value
+          : this.moodBefore,
+      moodAfter: data.moodAfter.present ? data.moodAfter.value : this.moodAfter,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ExerciseRunRow(')
+          ..write('id: $id, ')
+          ..write('exerciseId: $exerciseId, ')
+          ..write('startedAt: $startedAt, ')
+          ..write('finished: $finished, ')
+          ..write('moodBefore: $moodBefore, ')
+          ..write('moodAfter: $moodAfter')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(id, exerciseId, startedAt, finished, moodBefore, moodAfter);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is ExerciseRunRow &&
+          other.id == this.id &&
+          other.exerciseId == this.exerciseId &&
+          other.startedAt == this.startedAt &&
+          other.finished == this.finished &&
+          other.moodBefore == this.moodBefore &&
+          other.moodAfter == this.moodAfter);
+}
+
+class ExerciseRunsCompanion extends UpdateCompanion<ExerciseRunRow> {
+  final Value<int> id;
+  final Value<String> exerciseId;
+  final Value<DateTime> startedAt;
+  final Value<bool> finished;
+  final Value<int?> moodBefore;
+  final Value<int?> moodAfter;
+  const ExerciseRunsCompanion({
+    this.id = const Value.absent(),
+    this.exerciseId = const Value.absent(),
+    this.startedAt = const Value.absent(),
+    this.finished = const Value.absent(),
+    this.moodBefore = const Value.absent(),
+    this.moodAfter = const Value.absent(),
+  });
+  ExerciseRunsCompanion.insert({
+    this.id = const Value.absent(),
+    required String exerciseId,
+    required DateTime startedAt,
+    this.finished = const Value.absent(),
+    this.moodBefore = const Value.absent(),
+    this.moodAfter = const Value.absent(),
+  }) : exerciseId = Value(exerciseId),
+       startedAt = Value(startedAt);
+  static Insertable<ExerciseRunRow> custom({
+    Expression<int>? id,
+    Expression<String>? exerciseId,
+    Expression<DateTime>? startedAt,
+    Expression<bool>? finished,
+    Expression<int>? moodBefore,
+    Expression<int>? moodAfter,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (exerciseId != null) 'exercise_id': exerciseId,
+      if (startedAt != null) 'started_at': startedAt,
+      if (finished != null) 'finished': finished,
+      if (moodBefore != null) 'mood_before': moodBefore,
+      if (moodAfter != null) 'mood_after': moodAfter,
+    });
+  }
+
+  ExerciseRunsCompanion copyWith({
+    Value<int>? id,
+    Value<String>? exerciseId,
+    Value<DateTime>? startedAt,
+    Value<bool>? finished,
+    Value<int?>? moodBefore,
+    Value<int?>? moodAfter,
+  }) {
+    return ExerciseRunsCompanion(
+      id: id ?? this.id,
+      exerciseId: exerciseId ?? this.exerciseId,
+      startedAt: startedAt ?? this.startedAt,
+      finished: finished ?? this.finished,
+      moodBefore: moodBefore ?? this.moodBefore,
+      moodAfter: moodAfter ?? this.moodAfter,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (exerciseId.present) {
+      map['exercise_id'] = Variable<String>(exerciseId.value);
+    }
+    if (startedAt.present) {
+      map['started_at'] = Variable<DateTime>(startedAt.value);
+    }
+    if (finished.present) {
+      map['finished'] = Variable<bool>(finished.value);
+    }
+    if (moodBefore.present) {
+      map['mood_before'] = Variable<int>(moodBefore.value);
+    }
+    if (moodAfter.present) {
+      map['mood_after'] = Variable<int>(moodAfter.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ExerciseRunsCompanion(')
+          ..write('id: $id, ')
+          ..write('exerciseId: $exerciseId, ')
+          ..write('startedAt: $startedAt, ')
+          ..write('finished: $finished, ')
+          ..write('moodBefore: $moodBefore, ')
+          ..write('moodAfter: $moodAfter')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -2257,6 +2673,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $HabitsTable habits = $HabitsTable(this);
   late final $HabitLogTable habitLog = $HabitLogTable(this);
   late final $EnergyLedgerTable energyLedger = $EnergyLedgerTable(this);
+  late final $ExerciseRunsTable exerciseRuns = $ExerciseRunsTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -2268,6 +2685,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     habits,
     habitLog,
     energyLedger,
+    exerciseRuns,
   ];
   @override
   StreamQueryUpdateRules get streamUpdateRules => const StreamQueryUpdateRules([
@@ -4108,6 +4526,232 @@ typedef $$EnergyLedgerTableProcessedTableManager =
       EnergyLedgerRow,
       PrefetchHooks Function()
     >;
+typedef $$ExerciseRunsTableCreateCompanionBuilder =
+    ExerciseRunsCompanion Function({
+      Value<int> id,
+      required String exerciseId,
+      required DateTime startedAt,
+      Value<bool> finished,
+      Value<int?> moodBefore,
+      Value<int?> moodAfter,
+    });
+typedef $$ExerciseRunsTableUpdateCompanionBuilder =
+    ExerciseRunsCompanion Function({
+      Value<int> id,
+      Value<String> exerciseId,
+      Value<DateTime> startedAt,
+      Value<bool> finished,
+      Value<int?> moodBefore,
+      Value<int?> moodAfter,
+    });
+
+class $$ExerciseRunsTableFilterComposer
+    extends Composer<_$AppDatabase, $ExerciseRunsTable> {
+  $$ExerciseRunsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get exerciseId => $composableBuilder(
+    column: $table.exerciseId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get startedAt => $composableBuilder(
+    column: $table.startedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get finished => $composableBuilder(
+    column: $table.finished,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get moodBefore => $composableBuilder(
+    column: $table.moodBefore,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get moodAfter => $composableBuilder(
+    column: $table.moodAfter,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$ExerciseRunsTableOrderingComposer
+    extends Composer<_$AppDatabase, $ExerciseRunsTable> {
+  $$ExerciseRunsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get exerciseId => $composableBuilder(
+    column: $table.exerciseId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get startedAt => $composableBuilder(
+    column: $table.startedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get finished => $composableBuilder(
+    column: $table.finished,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get moodBefore => $composableBuilder(
+    column: $table.moodBefore,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get moodAfter => $composableBuilder(
+    column: $table.moodAfter,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$ExerciseRunsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $ExerciseRunsTable> {
+  $$ExerciseRunsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get exerciseId => $composableBuilder(
+    column: $table.exerciseId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get startedAt =>
+      $composableBuilder(column: $table.startedAt, builder: (column) => column);
+
+  GeneratedColumn<bool> get finished =>
+      $composableBuilder(column: $table.finished, builder: (column) => column);
+
+  GeneratedColumn<int> get moodBefore => $composableBuilder(
+    column: $table.moodBefore,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get moodAfter =>
+      $composableBuilder(column: $table.moodAfter, builder: (column) => column);
+}
+
+class $$ExerciseRunsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $ExerciseRunsTable,
+          ExerciseRunRow,
+          $$ExerciseRunsTableFilterComposer,
+          $$ExerciseRunsTableOrderingComposer,
+          $$ExerciseRunsTableAnnotationComposer,
+          $$ExerciseRunsTableCreateCompanionBuilder,
+          $$ExerciseRunsTableUpdateCompanionBuilder,
+          (
+            ExerciseRunRow,
+            BaseReferences<_$AppDatabase, $ExerciseRunsTable, ExerciseRunRow>,
+          ),
+          ExerciseRunRow,
+          PrefetchHooks Function()
+        > {
+  $$ExerciseRunsTableTableManager(_$AppDatabase db, $ExerciseRunsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$ExerciseRunsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$ExerciseRunsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$ExerciseRunsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<String> exerciseId = const Value.absent(),
+                Value<DateTime> startedAt = const Value.absent(),
+                Value<bool> finished = const Value.absent(),
+                Value<int?> moodBefore = const Value.absent(),
+                Value<int?> moodAfter = const Value.absent(),
+              }) => ExerciseRunsCompanion(
+                id: id,
+                exerciseId: exerciseId,
+                startedAt: startedAt,
+                finished: finished,
+                moodBefore: moodBefore,
+                moodAfter: moodAfter,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required String exerciseId,
+                required DateTime startedAt,
+                Value<bool> finished = const Value.absent(),
+                Value<int?> moodBefore = const Value.absent(),
+                Value<int?> moodAfter = const Value.absent(),
+              }) => ExerciseRunsCompanion.insert(
+                id: id,
+                exerciseId: exerciseId,
+                startedAt: startedAt,
+                finished: finished,
+                moodBefore: moodBefore,
+                moodAfter: moodAfter,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$ExerciseRunsTable, ExerciseRunRow>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $ExerciseRunsTable,
+                    ExerciseRunRow
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$ExerciseRunsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $ExerciseRunsTable,
+      ExerciseRunRow,
+      $$ExerciseRunsTableFilterComposer,
+      $$ExerciseRunsTableOrderingComposer,
+      $$ExerciseRunsTableAnnotationComposer,
+      $$ExerciseRunsTableCreateCompanionBuilder,
+      $$ExerciseRunsTableUpdateCompanionBuilder,
+      (
+        ExerciseRunRow,
+        BaseReferences<_$AppDatabase, $ExerciseRunsTable, ExerciseRunRow>,
+      ),
+      ExerciseRunRow,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -4123,4 +4767,6 @@ class $AppDatabaseManager {
       $$HabitLogTableTableManager(_db, _db.habitLog);
   $$EnergyLedgerTableTableManager get energyLedger =>
       $$EnergyLedgerTableTableManager(_db, _db.energyLedger);
+  $$ExerciseRunsTableTableManager get exerciseRuns =>
+      $$ExerciseRunsTableTableManager(_db, _db.exerciseRuns);
 }

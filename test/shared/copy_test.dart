@@ -100,6 +100,27 @@ void main() {
     });
   });
 
+  group('ExerciseFrameCopy (#44)', () {
+    test('shows the time left as m:ss', () {
+      expect(ExerciseFrameCopy.timeLeft(60), '1:00 left');
+      expect(ExerciseFrameCopy.timeLeft(42), '0:42 left');
+      expect(ExerciseFrameCopy.timeLeft(5), '0:05 left');
+      expect(ExerciseFrameCopy.timeLeft(0), '0:00 left');
+    });
+
+    test('TalkBack reads the time left in words', () {
+      expect(ExerciseFrameCopy.timeLeftSemantics(60), '1 minute left');
+      expect(ExerciseFrameCopy.timeLeftSemantics(61), '1 minute 1 second left');
+      expect(ExerciseFrameCopy.timeLeftSemantics(42), '42 seconds left');
+      expect(ExerciseFrameCopy.timeLeftSemantics(0), '0 seconds left');
+    });
+
+    test('the finish screen shows the Energy earned, and the breath', () {
+      expect(ExerciseFrameCopy.energyEarned(10), '+10 Energy');
+      expect(ExerciseCopy.breathingRound(2, 6), 'Breath 2 of 6');
+    });
+  });
+
   group('HabitsCopy TalkBack labels (#63)', () {
     test('a Habit row reads its title and whether it is done', () {
       expect(

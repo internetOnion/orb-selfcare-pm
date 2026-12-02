@@ -40,6 +40,9 @@ class EnergyRepository {
   /// Habit ticks have a daily cap: once [JourneyConfig.habitTicksCountedPerDay]
   /// Habit rows hold Energy that day, another tick adds nothing and returns
   /// 0. Take a tick back with [removeHabitTick], which keeps the cap full.
+  /// Finished Exercises have a daily cap only when
+  /// [JourneyConfig.exercisesCountedPerDay] is set; it is null (no cap) for
+  /// now.
   Future<int> add(
     EnergySource source,
     int sourceId, {
@@ -56,10 +59,12 @@ class EnergyRepository {
     return _db.transaction(() async {
       final earned = await _row(source, sourceId, day).getSingleOrNull();
       if (earned != null) return 0;
-      if (source == EnergySource.habit &&
-          await _countFor(source, day) >= config.habitTicksCountedPerDay) {
-        return 0;
-      }
+      final cap = switch (source) {
+        EnergySource.checkIn => null,
+        EnergySource.habit => config.habitTicksCountedPerDay,
+        EnergySource.exercise => config.exercisesCountedPerDay,
+      };
+      if (cap != null && await _countFor(source, day) >= cap) return 0;
       await _db
           .into(_db.energyLedger)
           .insert(

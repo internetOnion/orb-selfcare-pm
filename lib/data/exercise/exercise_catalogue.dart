@@ -48,7 +48,7 @@ const bundledExercises = <Exercise>[
     description: ExerciseCopy.breathingDescription,
     intro: ExerciseCopy.breathingIntro,
     whyItHelps: ExerciseCopy.breathingWhy,
-    steps: TimedGuideSteps(),
+    steps: _breathingSteps,
   ),
   Exercise(
     id: 'check-the-thought',
@@ -166,3 +166,88 @@ const bundledExercises = <Exercise>[
     steps: WritingPromptsSteps(),
   ),
 ];
+
+/// One-minute breathing (#44): a 3-second "Get comfortable" countdown,
+/// then six breaths of 4 seconds in and 6 seconds out, exactly one minute.
+const _breathingSteps = TimedGuideSteps(
+  leadIn: TimedSegment(
+    words: ExerciseCopy.breathingGetComfortable,
+    length: Duration(seconds: 3),
+  ),
+  segments: [
+    TimedSegment(
+      words: ExerciseCopy.breathingIn,
+      length: Duration(seconds: 4),
+      circle: CircleCue.grow,
+      round: 1,
+    ),
+    TimedSegment(
+      words: ExerciseCopy.breathingOut,
+      length: Duration(seconds: 6),
+      circle: CircleCue.shrink,
+      round: 1,
+    ),
+    TimedSegment(
+      words: ExerciseCopy.breathingIn,
+      length: Duration(seconds: 4),
+      circle: CircleCue.grow,
+      round: 2,
+    ),
+    TimedSegment(
+      words: ExerciseCopy.breathingOut,
+      length: Duration(seconds: 6),
+      circle: CircleCue.shrink,
+      round: 2,
+    ),
+    TimedSegment(
+      words: ExerciseCopy.breathingIn,
+      length: Duration(seconds: 4),
+      circle: CircleCue.grow,
+      round: 3,
+    ),
+    TimedSegment(
+      words: ExerciseCopy.breathingOut,
+      length: Duration(seconds: 6),
+      circle: CircleCue.shrink,
+      round: 3,
+    ),
+    TimedSegment(
+      words: ExerciseCopy.breathingIn,
+      length: Duration(seconds: 4),
+      circle: CircleCue.grow,
+      round: 4,
+    ),
+    TimedSegment(
+      words: ExerciseCopy.breathingOut,
+      length: Duration(seconds: 6),
+      circle: CircleCue.shrink,
+      round: 4,
+    ),
+    TimedSegment(
+      words: ExerciseCopy.breathingIn,
+      length: Duration(seconds: 4),
+      circle: CircleCue.grow,
+      round: 5,
+    ),
+    TimedSegment(
+      words: ExerciseCopy.breathingOut,
+      length: Duration(seconds: 6),
+      circle: CircleCue.shrink,
+      round: 5,
+    ),
+    TimedSegment(
+      words: ExerciseCopy.breathingIn,
+      length: Duration(seconds: 4),
+      circle: CircleCue.grow,
+      round: 6,
+    ),
+    TimedSegment(
+      words: ExerciseCopy.breathingOut,
+      length: Duration(seconds: 6),
+      circle: CircleCue.shrink,
+      round: 6,
+    ),
+  ],
+  showsCircle: true,
+  roundLabel: ExerciseCopy.breathingRound,
+);

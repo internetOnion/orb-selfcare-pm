@@ -128,4 +128,14 @@ abstract final class OrbSizes {
 
   /// How far a [selectedBadge] sits past the corner of its choice.
   static const double selectedBadgeOffset = -2;
+
+  /// The Companion on an Exercise's finish screen.
+  static const double finishCompanion = 160;
+
+  /// The breathing circle at its smallest, as a share of its largest.
+  static const double breathingCircleSmallest = 0.4;
+
+  /// The breathing circle's size while motion is reduced, as a share of
+  /// its largest: it stays still, between small and large.
+  static const double breathingCircleStill = 0.7;
 }

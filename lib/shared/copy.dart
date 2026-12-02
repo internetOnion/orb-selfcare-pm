@@ -602,12 +602,52 @@ abstract final class ExerciseIntroCopy {
 
   static const start = 'Start';
 
-  /// Under Start while it is disabled, until the Exercise frame exists.
-  static const startSoon = 'Starting Exercises is coming soon.';
+  /// Under Start while it is disabled: this Exercise's steps aren't built
+  /// yet.
+  static const startSoon = 'Starting this Exercise is coming soon.';
 
   /// What TalkBack reads for the length, e.g. "About 2 minutes".
   static String lengthSemantics(Duration length) =>
       'About ${SpaceCopy.spokenLength(length)}';
+}
+
+/// Text for the Exercise frame every Exercise runs in, and its finish
+/// screen (#44).
+abstract final class ExerciseFrameCopy {
+  /// What TalkBack reads for the close button on every step.
+  static const close = 'Close Exercise';
+
+  /// The time left under a Timed guide, for example "0:42 left".
+  static String timeLeft(int seconds) =>
+      '${seconds ~/ 60}:${(seconds % 60).toString().padLeft(2, '0')} left';
+
+  /// What TalkBack reads for [timeLeft], for example "42 seconds left".
+  static String timeLeftSemantics(int seconds) {
+    final minutes = seconds ~/ 60;
+    final rest = seconds % 60;
+    String unit(int n, String word) => n == 1 ? '1 $word' : '$n ${word}s';
+    final parts = [
+      if (minutes > 0) unit(minutes, 'minute'),
+      if (rest > 0 || minutes == 0) unit(rest, 'second'),
+    ];
+    return '${parts.join(' ')} left';
+  }
+
+  /// Shown on the steps of an Exercise whose step kind isn't built yet.
+  static const stepsSoon = 'The steps for this Exercise are coming soon.';
+
+  // Finish screen. It never shows how the User's mood changed.
+  static const finishTitle = 'Well done';
+  static const finishMessage = 'You took a moment for yourself.';
+
+  /// The Energy the finished Exercise earned, for example "+10 Energy".
+  static String energyEarned(int energy) => '+$energy Energy';
+
+  /// What TalkBack reads for [energyEarned].
+  static String energyEarnedSemantics(int energy) =>
+      'You earned $energy Energy';
+
+  static const done = 'Done';
 }
 
 /// The text of each bundled Exercise: its title, the one line on its card,
@@ -626,6 +666,13 @@ abstract final class ExerciseCopy {
       'busy. A circle grows as you breathe in for 4 seconds and shrinks as '
       'you breathe out for 6. The longer breath out helps your body relax. '
       'Even one minute counts.';
+  static const breathingGetComfortable = 'Get comfortable';
+  static const breathingIn = 'Breathe in';
+  static const breathingOut = 'Breathe out';
+
+  /// Which breath the User is on, for example "Breath 2 of 6".
+  static String breathingRound(int breath, int breaths) =>
+      'Breath $breath of $breaths';
 
   // Check the thought
   static const thoughtTitle = 'Check the thought';
