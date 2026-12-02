@@ -24,13 +24,10 @@ class JourneyCard extends ConsumerWidget {
     if (state == null) return const SizedBox.shrink();
     final text = Theme.of(context).textTheme;
 
-    final (title, next) = switch (state) {
-      JourneyVisiting(:final current, :final next) ||
-      JourneyReady(
-        :final current,
-        :final next,
-      ) => (JourneyCopy.visiting(current.name), next),
-    };
+    // Every state so far is at a Stop. At the last Stop there is no next
+    // Stop, so no bar, until #38 builds the end of the route.
+    final title = JourneyCopy.visiting(state.current.name);
+    final next = state.next;
     final toward = state.energyTowardNext;
     final needed = state.energyNeeded;
 
@@ -50,8 +47,8 @@ class JourneyCard extends ConsumerWidget {
             Row(
               children: [
                 Container(
-                  width: 44,
-                  height: 44,
+                  width: OrbSizes.iconBadge,
+                  height: OrbSizes.iconBadge,
                   decoration: const BoxDecoration(
                     color: OrbColors.mist,
                     shape: BoxShape.circle,
@@ -82,51 +79,53 @@ class JourneyCard extends ConsumerWidget {
                 ),
               ],
             ),
-            const SizedBox(height: OrbSpacing.md),
-            Semantics(
-              key: const ValueKey('home-journey-bar'),
-              label: JourneyCopy.barSemantics(toward, needed, next.name),
-              excludeSemantics: true,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(OrbRadii.pill),
-                    child: LinearProgressIndicator(
-                      value: needed == 0 ? 1 : toward / needed,
-                      minHeight: OrbSpacing.sm,
-                      color: OrbColors.primary,
-                      backgroundColor: OrbColors.mist,
+            if (next != null) ...[
+              const SizedBox(height: OrbSpacing.md),
+              Semantics(
+                key: const ValueKey('home-journey-bar'),
+                label: JourneyCopy.barSemantics(toward, needed, next.name),
+                excludeSemantics: true,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(OrbRadii.pill),
+                      child: LinearProgressIndicator(
+                        value: needed == 0 ? 1 : toward / needed,
+                        minHeight: OrbSpacing.sm,
+                        color: OrbColors.primary,
+                        backgroundColor: OrbColors.mist,
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: OrbSpacing.sm),
-                  // Side by side, or stacked when large text needs the room.
-                  SizedBox(
-                    width: double.infinity,
-                    child: Wrap(
-                      alignment: WrapAlignment.spaceBetween,
-                      spacing: OrbSpacing.md,
-                      runSpacing: OrbSpacing.xs,
-                      children: [
-                        Text(
-                          JourneyCopy.toTravelOn(toward, needed),
-                          style: text.bodyMedium?.copyWith(
-                            color: OrbColors.ink,
-                            fontWeight: FontWeight.w600,
+                    const SizedBox(height: OrbSpacing.sm),
+                    // Side by side, or stacked when large text needs the room.
+                    SizedBox(
+                      width: double.infinity,
+                      child: Wrap(
+                        alignment: WrapAlignment.spaceBetween,
+                        spacing: OrbSpacing.md,
+                        runSpacing: OrbSpacing.xs,
+                        children: [
+                          Text(
+                            JourneyCopy.toTravelOn(toward, needed),
+                            style: text.bodyMedium?.copyWith(
+                              color: OrbColors.ink,
+                              fontWeight: FontWeight.w600,
+                            ),
                           ),
-                        ),
-                        Text(
-                          JourneyCopy.nextStop(next.name),
-                          style: text.bodyMedium?.copyWith(
-                            color: OrbColors.textSecondary,
+                          Text(
+                            JourneyCopy.nextStop(next.name),
+                            style: text.bodyMedium?.copyWith(
+                              color: OrbColors.textSecondary,
+                            ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
-            ),
+            ],
           ],
         ),
       ),

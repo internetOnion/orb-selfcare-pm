@@ -326,8 +326,8 @@ class _EmptyTodayCard extends StatelessWidget {
       child: Row(
         children: [
           Container(
-            width: 44,
-            height: 44,
+            width: OrbSizes.iconBadge,
+            height: OrbSizes.iconBadge,
             decoration: const BoxDecoration(
               color: OrbColors.mist,
               shape: BoxShape.circle,

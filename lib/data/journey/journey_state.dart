@@ -35,9 +35,10 @@ class JourneyPosition {
 /// The states so far:
 /// - [JourneyVisiting]: at a Stop, collecting Energy.
 /// - [JourneyReady]: at a Stop with enough Energy for the next one.
+/// - [JourneyRouteEnd]: at the last Stop (a stand-in until #38).
 ///
-/// The Trip (#36), Arrival (#37) and the end of the route (#38) add their
-/// own subclasses here. The class is sealed, so every `switch` on it must
+/// The Trip (#36) and Arrival (#37) add their own subclasses here. The
+/// class is sealed, so every `switch` on it must
 /// handle each new state.
 @immutable
 sealed class JourneyState {
@@ -110,6 +111,25 @@ final class JourneyReady extends JourneyState {
   String toString() => 'JourneyReady($current, to $next, +$spareEnergy spare)';
 }
 
+/// The Companion is at the last Stop, so there is no next Stop and no bar.
+/// Every Energy earned is spare; nothing is lost.
+///
+/// A minimal stand-in so the last Stop never throws; #38 builds the end of
+/// the route on it.
+final class JourneyRouteEnd extends JourneyState {
+  const JourneyRouteEnd({
+    required super.stopIndex,
+    required super.current,
+    required super.spareEnergy,
+  }) : super(energyTowardNext: 0, energyNeeded: 0);
+
+  @override
+  Stop? get next => null;
+
+  @override
+  String toString() => 'JourneyRouteEnd($current, +$spareEnergy spare)';
+}
+
 /// The Journey state for [totalEnergy] ever earned, the Companion's
 /// [position], the time [now], the [config] numbers and the [stops] in
 /// route order.
@@ -119,6 +139,10 @@ final class JourneyReady extends JourneyState {
 ///
 /// Energy toward the next Stop is [totalEnergy] minus the Energy spent,
 /// never below 0 (taking back an action can lower the total).
+///
+/// A position at the last Stop gives a bare [JourneyRouteEnd] with no next
+/// Stop, so a bad or future row never throws. #38 replaces it with the real
+/// end of the route.
 JourneyState journeyStateFor({
   required int totalEnergy,
   required JourneyPosition position,
@@ -126,13 +150,21 @@ JourneyState journeyStateFor({
   required JourneyConfig config,
   required List<Stop> stops,
 }) {
+  final toward = math.max(0, totalEnergy - position.energySpent);
+  // At (or, from a bad row, past) the last Stop there is no next Stop.
+  // A safe stand-in, never a crash, until #38 builds the end of the route.
+  if (position.stopIndex >= stops.length - 1) {
+    final last = stops.length - 1;
+    return JourneyRouteEnd(
+      stopIndex: last,
+      current: stops[last],
+      spareEnergy: toward,
+    );
+  }
   final index = position.stopIndex;
-  // The last Stop is the end of the route, which comes with #38.
-  assert(index < stops.length - 1, 'No Stop after Stop $index');
   final current = stops[index];
   final next = stops[index + 1];
   final needed = config.energyPerStop;
-  final toward = math.max(0, totalEnergy - position.energySpent);
 
   if (toward >= needed) {
     return JourneyReady(

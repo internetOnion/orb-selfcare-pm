@@ -97,4 +97,19 @@ void main() {
           .having((s) => s.spareEnergy, 'spare', 5),
     );
   });
+
+  test('a position at the last Stop never throws and has no next Stop', () {
+    for (final stopIndex in [3, 7]) {
+      final state = stateFor(
+        130,
+        position: JourneyPosition(stopIndex: stopIndex, energySpent: 120),
+      );
+
+      expect(state, isA<JourneyRouteEnd>(), reason: 'Stop index $stopIndex');
+      expect(state.current, journeyStops.last);
+      expect(state.next, isNull);
+      expect(state.energyToGo, 0);
+      expect(state.spareEnergy, 10);
+    }
+  });
 }
