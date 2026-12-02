@@ -36,6 +36,11 @@ class EnergyRepository {
   /// The amount comes from the config. An action earns once a day: adding
   /// the same [source] and [sourceId] again that day adds nothing and
   /// returns 0. A source the config sets to 0 adds nothing and returns 0.
+  ///
+  /// Habit ticks have a daily cap: once [JourneyConfig.habitTicksCountedPerDay]
+  /// Habit rows hold Energy that day, another tick adds nothing and returns
+  /// 0. Removing a tick's row frees its place for the next tick; it never
+  /// pays out for a tick that was already saved without Energy.
   Future<int> add(
     EnergySource source,
     int sourceId, {
@@ -52,6 +57,10 @@ class EnergyRepository {
     return _db.transaction(() async {
       final earned = await _row(source, sourceId, day).getSingleOrNull();
       if (earned != null) return 0;
+      if (source == EnergySource.habit &&
+          await _countFor(source, day) >= config.habitTicksCountedPerDay) {
+        return 0;
+      }
       await _db
           .into(_db.energyLedger)
           .insert(
@@ -83,6 +92,19 @@ class EnergyRepository {
     return (_db.selectOnly(
       _db.energyLedger,
     )..addColumns([sum])).map((row) => row.read(sum) ?? 0).watchSingle();
+  }
+
+  /// How many rows [source] has earned on [day].
+  Future<int> _countFor(EnergySource source, String day) {
+    final count = _db.energyLedger.id.count();
+    return (_db.selectOnly(_db.energyLedger)
+          ..addColumns([count])
+          ..where(
+            _db.energyLedger.day.equals(day) &
+                _db.energyLedger.source.equals(source.name),
+          ))
+        .map((row) => row.read(count) ?? 0)
+        .getSingle();
   }
 
   SimpleSelectStatement<$EnergyLedgerTable, EnergyLedgerRow> _row(

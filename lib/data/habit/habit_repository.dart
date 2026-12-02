@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../check_in/check_in_repository.dart'
     show appDatabaseProvider, clockProvider, dayKey;
 import '../db/app_database.dart';
+import '../energy/energy_repository.dart';
 import 'habit.dart';
 
 export 'habit.dart';
@@ -16,12 +17,21 @@ export 'habit.dart';
 /// Screens use this (through its providers), never drift directly.
 ///
 /// A day is either ticked or not: there is no skipped or moved state.
+///
+/// A tick earns Habit Energy, up to the daily cap the [EnergyRepository]
+/// keeps; unticking the same day takes it back. Nothing else here ever
+/// takes Energy back.
 class HabitRepository {
-  HabitRepository(this._db, {DateTime Function()? now})
-    : _now = now ?? DateTime.now;
+  HabitRepository(
+    this._db, {
+    DateTime Function()? now,
+    EnergyRepository? energy,
+  }) : _now = now ?? DateTime.now,
+       _energy = energy ?? EnergyRepository(_db);
 
   final AppDatabase _db;
   final DateTime Function() _now;
+  final EnergyRepository _energy;
 
   /// Adds a Habit at the end of its time of day and returns its id.
   ///
@@ -134,6 +144,10 @@ class HabitRepository {
 
   /// Ticks Habit [id] for today. Ticking twice keeps the first tick.
   ///
+  /// A new tick also adds Habit Energy, in the same transaction, while
+  /// today's Habit ticks are under the daily cap. A tick past the cap is
+  /// saved but earns nothing.
+  ///
   /// Throws a [StateError] if the Habit is archived, missing or not due
   /// today.
   Future<void> tick(int id) {
@@ -150,25 +164,30 @@ class HabitRepository {
       if (!_toHabit(row).isDueOn(now)) {
         throw StateError('Habit $id is not due today');
       }
+      final day = dayKey(now);
+      final ticked = await (_db.select(
+        _db.habitLog,
+      )..where((l) => l.habitId.equals(id) & l.day.equals(day))).get();
+      if (ticked.isNotEmpty) return;
       await _db
           .into(_db.habitLog)
           .insert(
-            HabitLogCompanion.insert(
-              habitId: id,
-              day: dayKey(now),
-              tickedAt: now,
-            ),
-            mode: InsertMode.insertOrIgnore,
+            HabitLogCompanion.insert(habitId: id, day: day, tickedAt: now),
           );
+      await _energy.add(EnergySource.habit, id, at: now);
     });
   }
 
-  /// Removes today's tick from Habit [id], if it has one.
+  /// Removes today's tick from Habit [id], if it has one, and the Energy
+  /// that tick earned, in the same transaction.
   Future<void> untick(int id) {
     final today = dayKey(_now());
-    return (_db.delete(
-      _db.habitLog,
-    )..where((l) => l.habitId.equals(id) & l.day.equals(today))).go();
+    return _db.transaction(() async {
+      await (_db.delete(
+        _db.habitLog,
+      )..where((l) => l.habitId.equals(id) & l.day.equals(today))).go();
+      await _energy.remove(EnergySource.habit, id, day: today);
+    });
   }
 
   /// Today's due Habits, each with its ticked flag, by time of day, then
@@ -247,6 +266,7 @@ final habitRepositoryProvider = Provider<HabitRepository>(
   (ref) => HabitRepository(
     ref.watch(appDatabaseProvider),
     now: ref.watch(clockProvider),
+    energy: ref.watch(energyRepositoryProvider),
   ),
 );
 
