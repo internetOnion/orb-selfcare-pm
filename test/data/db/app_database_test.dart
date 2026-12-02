@@ -19,11 +19,29 @@ void main() {
     );
   }
 
-  test('schema version is 2', () {
-    expect(db.schemaVersion, 2);
+  test('schema version is 3', () {
+    expect(db.schemaVersion, 3);
   });
 
-  // Upgrades from version 1 are tested in
+  test('an Energy row needs a known source and a positive amount', () async {
+    EnergyLedgerCompanion row({String source = 'checkIn', int amount = 10}) =>
+        EnergyLedgerCompanion.insert(
+          day: '2026-11-18',
+          source: source,
+          sourceId: 1,
+          amount: amount,
+          createdAt: DateTime(2026, 11, 18, 9),
+        );
+
+    for (final bad in [row(source: 'coins'), row(amount: 0), row(amount: -5)]) {
+      expect(
+        db.into(db.energyLedger).insert(bad),
+        throwsA(isA<SqliteException>()),
+      );
+    }
+  });
+
+  // Upgrades from earlier versions are tested in
   // test/drift/app_database/migration_test.dart, against the saved schemas.
 
   HabitsCompanion habit({String timeOfDay = 'morning', String days = '1'}) =>
