@@ -33,7 +33,9 @@ class ExerciseFrameScreen extends ConsumerStatefulWidget {
 }
 
 class _ExerciseFrameScreenState extends ConsumerState<ExerciseFrameScreen> {
-  late final Future<int> _runId;
+  /// The saved run's id, or null if saving it failed. Never completes with
+  /// an error, so closing early leaves no uncaught error behind.
+  late final Future<int?> _runId;
   var _phase = _Phase.steps;
   var _finishing = false;
   var _energyEarned = 0;
@@ -41,14 +43,38 @@ class _ExerciseFrameScreenState extends ConsumerState<ExerciseFrameScreen> {
   @override
   void initState() {
     super.initState();
-    _runId = ref.read(exerciseRunRepositoryProvider).start(widget.exerciseId);
+    _runId = _guard(
+      () => ref.read(exerciseRunRepositoryProvider).start(widget.exerciseId),
+    );
+  }
+
+  /// Runs [save], reporting a failure instead of throwing it, so a
+  /// database error never strands the User inside the Exercise.
+  static Future<int?> _guard(Future<int> Function() save) async {
+    try {
+      return await save();
+    } catch (error, stack) {
+      FlutterError.reportError(
+        FlutterErrorDetails(
+          exception: error,
+          stack: stack,
+          library: 'exercise frame',
+        ),
+      );
+      return null;
+    }
   }
 
   Future<void> _onStepsFinished() async {
     if (_finishing) return;
     _finishing = true;
     final runs = ref.read(exerciseRunRepositoryProvider);
-    final earned = await runs.finish(await _runId);
+    final runId = await _runId;
+    // If the run couldn't be saved or finished, the User still reaches the
+    // finish screen, with no Energy shown.
+    final earned = runId == null
+        ? 0
+        : await _guard(() => runs.finish(runId)) ?? 0;
     if (!mounted) return;
     setState(() {
       _phase = _Phase.finish;

@@ -616,6 +616,99 @@ void main() {
     );
   });
 
+  // A v1 install skips every version since: its Check-ins, tags and links
+  // must survive the whole chain to v5 (#44).
+  test('migration from v1 to v5 keeps Check-ins and tags', () async {
+    const created = 1795000000; // Unix seconds, as drift stores dates.
+
+    await verifier.testWithDataIntegrity(
+      oldVersion: 1,
+      newVersion: 5,
+      createOld: v1.DatabaseAtV1.new,
+      createNew: v5.DatabaseAtV5.new,
+      openTestedDatabase: AppDatabase.new,
+      createItems: (batch, oldDb) {
+        batch.insertAll(oldDb.checkIns, [
+          const v1.CheckInsData(
+            id: 1,
+            day: '2026-11-18',
+            level: 4,
+            emotion: 'happy',
+            note: 'Good walk',
+            createdAt: created,
+            updatedAt: created,
+          ),
+          const v1.CheckInsData(
+            id: 2,
+            day: '2026-11-19',
+            level: 1,
+            createdAt: created + 86400,
+            updatedAt: created + 90000,
+          ),
+        ]);
+        batch.insertAll(oldDb.tags, [
+          const v1.TagsData(
+            id: 'work',
+            label: 'Work',
+            sortOrder: 0,
+            isPrimary: 1,
+          ),
+          const v1.TagsData(
+            id: 'travel',
+            label: 'Travel',
+            sortOrder: 16,
+            isPrimary: 0,
+          ),
+        ]);
+        batch.insertAll(oldDb.checkInTags, [
+          const v1.CheckInTagsData(checkInId: 1, tagId: 'work'),
+          const v1.CheckInTagsData(checkInId: 1, tagId: 'travel'),
+        ]);
+      },
+      validateItems: (newDb) async {
+        expect(await newDb.select(newDb.checkIns).get(), [
+          const v5.CheckInsData(
+            id: 1,
+            day: '2026-11-18',
+            level: 4,
+            emotion: 'happy',
+            note: 'Good walk',
+            createdAt: created,
+            updatedAt: created,
+          ),
+          const v5.CheckInsData(
+            id: 2,
+            day: '2026-11-19',
+            level: 1,
+            createdAt: created + 86400,
+            updatedAt: created + 90000,
+          ),
+        ]);
+        expect(await newDb.select(newDb.tags).get(), [
+          const v5.TagsData(
+            id: 'work',
+            label: 'Work',
+            sortOrder: 0,
+            isPrimary: 1,
+          ),
+          const v5.TagsData(
+            id: 'travel',
+            label: 'Travel',
+            sortOrder: 16,
+            isPrimary: 0,
+          ),
+        ]);
+        expect(await newDb.select(newDb.checkInTags).get(), [
+          const v5.CheckInTagsData(checkInId: 1, tagId: 'work'),
+          const v5.CheckInTagsData(checkInId: 1, tagId: 'travel'),
+        ]);
+        expect(await newDb.select(newDb.habits).get(), isEmpty);
+        expect(await newDb.select(newDb.energyLedger).get(), isEmpty);
+        expect(await newDb.select(newDb.exerciseRuns).get(), isEmpty);
+      },
+    );
+  });
+
   // After the upgrade, a finished run earns on top of the old Energy.
   test('a v4 install can save Exercise runs after the upgrade', () async {
     final schema = await verifier.schemaAt(4);
