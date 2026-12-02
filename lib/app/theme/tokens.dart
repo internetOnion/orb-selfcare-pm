@@ -105,3 +105,9 @@ abstract final class OrbRadii {
   /// Fully rounded ends, for pill buttons and chips.
   static const double pill = 999;
 }
+
+/// Fixed sizes of small, repeated elements.
+abstract final class OrbSizes {
+  /// The round badge holding an icon at the start of a Home card.
+  static const double iconBadge = 44;
+}

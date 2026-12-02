@@ -16,6 +16,7 @@ import '../check_in/mood_level.dart';
 import '../habits/home_habits_section.dart';
 import '../onboarding/onboarding_draft.dart';
 import '../onboarding/onboarding_routes.dart';
+import 'journey_card.dart';
 
 /// The Home tab: where the pig lives.
 ///
@@ -76,6 +77,7 @@ class HomeScreen extends ConsumerWidget {
                 pigName: profile.pigName,
               ),
             ),
+            const JourneyCard(),
             const SizedBox(height: OrbSpacing.xl),
             _TodayLabel(),
             const SizedBox(height: OrbSpacing.sm),
@@ -324,8 +326,8 @@ class _EmptyTodayCard extends StatelessWidget {
       child: Row(
         children: [
           Container(
-            width: 44,
-            height: 44,
+            width: OrbSizes.iconBadge,
+            height: OrbSizes.iconBadge,
             decoration: const BoxDecoration(
               color: OrbColors.mist,
               shape: BoxShape.circle,
