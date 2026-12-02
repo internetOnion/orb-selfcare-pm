@@ -389,27 +389,36 @@ class _Header extends StatelessWidget {
     return Row(
       children: [
         Expanded(
-          // A Wrap, so the count moves under the heading when the two header
-          // buttons and large font sizes leave too little room.
-          child: Wrap(
-            spacing: OrbSpacing.md,
-            crossAxisAlignment: WrapCrossAlignment.end,
-            children: [
-              Semantics(
-                header: true,
-                child: Text(
-                  HabitsCopy.title,
-                  style: text.headlineMedium?.copyWith(color: OrbColors.ink),
-                ),
+          // One Text.rich with the count as a baseline-aligned placeholder,
+          // so "2 of 5" sits on the heading's baseline and moves under it
+          // when the two header buttons and large font sizes leave too
+          // little room.
+          child: Semantics(
+            header: true,
+            child: Text.rich(
+              TextSpan(
+                text: HabitsCopy.title,
+                style: text.headlineMedium?.copyWith(color: OrbColors.ink),
+                children: [
+                  WidgetSpan(
+                    alignment: PlaceholderAlignment.baseline,
+                    baseline: TextBaseline.alphabetic,
+                    child: Padding(
+                      padding: const EdgeInsetsDirectional.only(
+                        start: OrbSpacing.md,
+                      ),
+                      child: Text(
+                        HabitsCopy.progress(doneCount, totalCount),
+                        key: const ValueKey('habits-count'),
+                        style: text.bodyMedium?.copyWith(
+                          color: OrbColors.textSecondary,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
               ),
-              Text(
-                HabitsCopy.progress(doneCount, totalCount),
-                key: const ValueKey('habits-count'),
-                style: text.bodyMedium?.copyWith(
-                  color: OrbColors.textSecondary,
-                ),
-              ),
-            ],
+            ),
           ),
         ),
         IconButton.outlined(
@@ -431,9 +440,9 @@ class _Header extends StatelessWidget {
           style: IconButton.styleFrom(
             backgroundColor: OrbColors.primary,
             foregroundColor: OrbColors.surface,
-            fixedSize: const Size.square(48),
+            fixedSize: const Size.square(OrbSizes.touchTarget),
           ),
-          icon: const Icon(Icons.add_rounded, size: 24),
+          icon: const Icon(Icons.add_rounded),
         ),
       ],
     );

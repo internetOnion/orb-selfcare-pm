@@ -107,7 +107,11 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text(HabitsCopy.title), findsOneWidget);
+      // The heading is one Text.rich with the count as a placeholder.
+      expect(
+        find.textContaining(RegExp('^${HabitsCopy.title}')),
+        findsOneWidget,
+      );
       expect(find.text('0 of 1'), findsOneWidget);
       expect(find.text('Morning'), findsOneWidget);
       expect(find.text('Drink water'), findsOneWidget);
