@@ -227,6 +227,10 @@ abstract final class HomeCopy {
       'Checked in at $time · Tap to edit';
   static const todayEmptyTitle = 'No check-in yet today';
   static const todayEmptyBody = 'One tap is enough. It takes a few seconds.';
+
+  /// The debug-only line for checking Energy by hand (#33, ADR 0002).
+  /// Never shown in release builds.
+  static String debugEnergyTotal(int total) => 'Energy total: $total (debug)';
 }
 
 /// Text for the daily check-in.
