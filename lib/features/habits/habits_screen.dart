@@ -110,6 +110,7 @@ class HabitsScreen extends ConsumerWidget {
               doneCount: progress.done,
               totalCount: progress.total,
               onAdd: openAdd,
+              onSeeAll: () => HabitRoutes.openAll(context),
             ),
             const SizedBox(height: OrbSpacing.lg),
             TodayHabitsList(onAdd: openAdd),
@@ -367,17 +368,20 @@ class _StartSmall extends StatelessWidget {
   }
 }
 
-/// "Habits" heading with a quiet "2 of 5" count next to it, plus an Add button.
+/// "Habits" heading with a quiet "2 of 5" count next to it, plus All Habits
+/// (#64) and Add buttons.
 class _Header extends StatelessWidget {
   const _Header({
     required this.doneCount,
     required this.totalCount,
     required this.onAdd,
+    required this.onSeeAll,
   });
 
   final int doneCount;
   final int totalCount;
   final VoidCallback onAdd;
+  final VoidCallback onSeeAll;
 
   @override
   Widget build(BuildContext context) {
@@ -385,9 +389,11 @@ class _Header extends StatelessWidget {
     return Row(
       children: [
         Expanded(
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.baseline,
-            textBaseline: TextBaseline.alphabetic,
+          // A Wrap, so the count moves under the heading when the two header
+          // buttons and large font sizes leave too little room.
+          child: Wrap(
+            spacing: OrbSpacing.md,
+            crossAxisAlignment: WrapCrossAlignment.end,
             children: [
               Semantics(
                 header: true,
@@ -396,7 +402,6 @@ class _Header extends StatelessWidget {
                   style: text.headlineMedium?.copyWith(color: OrbColors.ink),
                 ),
               ),
-              const SizedBox(width: OrbSpacing.md),
               Text(
                 HabitsCopy.progress(doneCount, totalCount),
                 key: const ValueKey('habits-count'),
@@ -407,6 +412,18 @@ class _Header extends StatelessWidget {
             ],
           ),
         ),
+        IconButton.outlined(
+          key: const ValueKey('habits-see-all-button'),
+          onPressed: onSeeAll,
+          tooltip: HabitsCopy.seeAll,
+          style: IconButton.styleFrom(
+            side: const BorderSide(color: OrbColors.border),
+            foregroundColor: OrbColors.primary,
+            fixedSize: const Size.square(OrbSizes.touchTarget),
+          ),
+          icon: const Icon(Icons.format_list_bulleted_rounded),
+        ),
+        const SizedBox(width: OrbSpacing.sm),
         IconButton.filled(
           key: const ValueKey('habits-add-button'),
           onPressed: onAdd,

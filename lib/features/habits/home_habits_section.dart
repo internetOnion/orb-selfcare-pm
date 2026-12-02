@@ -17,7 +17,8 @@ import 'habits_screen.dart';
 ///   Habits. Ticking here and on the Habits tab is the same code.
 ///
 /// The heading's Add button is hidden while "Start small" shows, so there is
-/// only one Add button at a time.
+/// only one Add button at a time. Below the list, a "See all Habits" link
+/// opens All Habits (#64) once the User has a Habit.
 class HomeHabitsSection extends ConsumerWidget {
   const HomeHabitsSection({super.key, this.onAdd});
 
@@ -41,6 +42,21 @@ class HomeHabitsSection extends ConsumerWidget {
         ),
         const SizedBox(height: OrbSpacing.sm),
         TodayHabitsList(onAdd: openAdd),
+        if (hasAnyHabit == true)
+          Align(
+            alignment: AlignmentDirectional.centerEnd,
+            child: TextButton(
+              key: const ValueKey('home-habits-see-all'),
+              onPressed: () => HabitRoutes.openAll(context),
+              style: TextButton.styleFrom(
+                minimumSize: const Size(
+                  OrbSizes.touchTarget,
+                  OrbSizes.touchTarget,
+                ),
+              ),
+              child: const Text(HabitsCopy.seeAll),
+            ),
+          ),
       ],
     );
   }

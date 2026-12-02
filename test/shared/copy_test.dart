@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:orb_pm/data/exercise/need.dart';
+import 'package:orb_pm/data/habit/habit.dart';
 import 'package:orb_pm/data/profile/profile.dart';
 import 'package:orb_pm/shared/copy.dart';
 
@@ -127,6 +127,35 @@ void main() {
       expect(
         HabitsCopy.groupSemantics('Evening', 3, expanded: false),
         'Evening, 3 Habits, collapsed',
+      );
+    });
+  });
+
+  group('All Habits (#64)', () {
+    test('TalkBack reads a section heading with its count in words', () {
+      expect(HabitsCopy.allSectionSemantics('Active', 0), 'Active, 0 Habits');
+      expect(HabitsCopy.allSectionSemantics('Active', 1), 'Active, 1 Habit');
+      expect(HabitsCopy.allSectionSemantics('Paused', 5), 'Paused, 5 Habits');
+    });
+
+    test('TalkBack reads the name, repeat days, time and paused state', () {
+      expect(
+        HabitsCopy.allRowSemantics(
+          'Drink water',
+          'Every day',
+          HabitTime.anytime,
+          paused: false,
+        ),
+        'Drink water, Every day, Anytime',
+      );
+      expect(
+        HabitsCopy.allRowSemantics(
+          'Journal',
+          'Monday, Friday',
+          HabitTime.evening,
+          paused: true,
+        ),
+        'Journal, Monday, Friday, Evening, paused',
       );
     });
   });

@@ -375,6 +375,34 @@ abstract final class HabitsCopy {
   // Tick and undo (PMG6-81)
   static const tickedSnackbar = 'Nice, done';
   static const undo = 'Undo';
+
+  // All Habits (#64)
+  static const allTitle = 'All Habits';
+  static const seeAll = 'See all Habits';
+  static const newHabit = 'New Habit';
+  static const activeSection = 'Active';
+  static const pausedSection = 'Paused';
+  static const allEmpty =
+      "No Habits yet. Start small with one thing you'd like to do for "
+      'yourself.';
+
+  /// What TalkBack reads for a section heading on All Habits, e.g.
+  /// "Active, 5 Habits".
+  static String allSectionSemantics(String name, int count) =>
+      '$name, $count ${count == 1 ? 'Habit' : 'Habits'}';
+
+  /// What TalkBack reads for a row on All Habits, with its state in words,
+  /// e.g. "Drink water, Every day, Morning" or "Journal, Weekdays, Evening,
+  /// paused". [repeat] should use full day names.
+  static String allRowSemantics(
+    String title,
+    String repeat,
+    HabitTime time, {
+    required bool paused,
+  }) => '$title, $repeat, ${timeName[time]}${paused ? ', paused' : ''}';
+
+  /// TalkBack's "Double tap to …" hint on an All Habits row.
+  static const allRowTapHint = 'edit';
 }
 
 /// Text for adding, editing, deleting and repeating Habits
