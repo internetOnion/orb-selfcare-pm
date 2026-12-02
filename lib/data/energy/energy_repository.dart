@@ -1,0 +1,107 @@
+import 'package:drift/drift.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../check_in/check_in_repository.dart' show appDatabaseProvider, dayKey;
+import '../db/app_database.dart';
+import 'journey_config.dart';
+
+export 'journey_config.dart';
+
+/// What earned a row of Energy. The names are stored in the database.
+enum EnergySource { checkIn, habit, exercise }
+
+/// The Energy ledger: one row per Energy-earning action, and the total.
+///
+/// The total is always the sum of the rows, so taking back an action is
+/// removing its row. Energy is never spent here and nothing can buy it
+/// (ADR 0001).
+///
+/// Other repositories call [add] and [remove] inside their own transaction,
+/// so an action and its Energy are saved together or not at all.
+class EnergyRepository {
+  EnergyRepository(this._db, {this.config = journeyConfig});
+
+  /// The Energy each source earns.
+  final JourneyConfig config;
+
+  final AppDatabase _db;
+
+  /// Adds the Energy [source] earns for [sourceId] on the day of [at], and
+  /// returns how much it added.
+  ///
+  /// The amount comes from the config. An action earns once a day: adding
+  /// the same [source] and [sourceId] again that day adds nothing and
+  /// returns 0.
+  Future<int> add(EnergySource source, int sourceId, {required DateTime at}) {
+    final amount = switch (source) {
+      EnergySource.checkIn => config.checkInEnergy,
+      EnergySource.habit => config.habitTickEnergy,
+      EnergySource.exercise => config.exerciseEnergy,
+    };
+    final day = dayKey(at);
+    return _db.transaction(() async {
+      final earned = await _row(source, sourceId, day).getSingleOrNull();
+      if (earned != null) return 0;
+      await _db
+          .into(_db.energyLedger)
+          .insert(
+            EnergyLedgerCompanion.insert(
+              day: day,
+              source: source.name,
+              sourceId: sourceId,
+              amount: amount,
+              createdAt: at,
+            ),
+          );
+      return amount;
+    });
+  }
+
+  /// Takes back the Energy [source] earned for [sourceId] on [day]
+  /// (yyyy-MM-dd), if it earned any.
+  Future<void> remove(
+    EnergySource source,
+    int sourceId, {
+    required String day,
+  }) => (_db.delete(
+    _db.energyLedger,
+  )..where((e) => _matches(e, source, sourceId, day))).go();
+
+  /// The Energy total, and every change to it.
+  Stream<int> watchTotal() {
+    final sum = _db.energyLedger.amount.sum();
+    return (_db.selectOnly(
+      _db.energyLedger,
+    )..addColumns([sum])).map((row) => row.read(sum) ?? 0).watchSingle();
+  }
+
+  SimpleSelectStatement<$EnergyLedgerTable, EnergyLedgerRow> _row(
+    EnergySource source,
+    int sourceId,
+    String day,
+  ) =>
+      _db.select(_db.energyLedger)
+        ..where((e) => _matches(e, source, sourceId, day));
+
+  static Expression<bool> _matches(
+    $EnergyLedgerTable e,
+    EnergySource source,
+    int sourceId,
+    String day,
+  ) =>
+      e.day.equals(day) &
+      e.source.equals(source.name) &
+      e.sourceId.equals(sourceId);
+}
+
+final energyRepositoryProvider = Provider<EnergyRepository>(
+  (ref) => EnergyRepository(
+    ref.watch(appDatabaseProvider),
+    config: ref.watch(journeyConfigProvider),
+  ),
+);
+
+/// The live Energy total: everything ever earned.
+final energyTotalProvider = StreamProvider<int>(
+  (ref) => ref.watch(energyRepositoryProvider).watchTotal(),
+);

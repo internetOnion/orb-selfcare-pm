@@ -2,10 +2,11 @@
 
 Everything stored on the device. There are no accounts and no network.
 
-- `db/`: the drift database (check_ins, tags, check_in_tags), PMG6-49; habits and habit_log in schema 2, PMG6-77
+- `db/`: the drift database (check_ins, tags, check_in_tags), PMG6-49; habits and habit_log in schema 2, PMG6-77; energy_ledger in schema 3, #33
 - `profile/`: the Profile model and `ProfileRepository` on shared_preferences, PMG6-48
 - `check_in/`: the `CheckIn` model, `dayKey` (local date, rolls over at midnight) and `CheckInRepository` with its providers (`checkInRepositoryProvider`, `todayCheckInProvider`, `tagsProvider`, `clockProvider`), PMG6-50
 - `habit/`: the `Habit` and `TodayHabit` models, `HabitTime`, and `HabitRepository` with `habitRepositoryProvider` and `todayHabitsProvider`, PMG6-77
+- `energy/`: `JourneyConfig` (`journeyConfig`, `journeyConfigProvider`), the one place for every Journey and Energy number; and `EnergyRepository` with `energyRepositoryProvider` and `energyTotalProvider`, #33. Each Energy-earning action is one ledger row (day, source, source id, amount), at most one per source and id a day, and the total is always the sum of the rows. Other repositories call `add` and `remove` inside their own transaction.
 
 Tests swap the database with `overrideDatabase()` from `test/helpers/test_database.dart`: an in-memory one by default, or `fileDatabase(file)` to test a restart.
 

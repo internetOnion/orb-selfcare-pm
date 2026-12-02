@@ -104,6 +104,39 @@ class HabitLog extends Table {
   Set<Column<Object>> get primaryKey => {habitId, day};
 }
 
+/// One row per Energy-earning action (#33). The Energy total is always
+/// the sum of [amount], never stored on its own.
+///
+/// An action earns at most once a day: [day], [source] and [sourceId]
+/// together are unique, so saving twice can't earn twice.
+@DataClassName('EnergyLedgerRow')
+class EnergyLedger extends Table {
+  IntColumn get id => integer().autoIncrement()();
+
+  /// The local date as yyyy-MM-dd, the same key as `CheckIns.day`.
+  TextColumn get day => text().withLength(min: 10, max: 10)();
+
+  /// An `EnergySource` name: checkIn, habit or exercise.
+  TextColumn get source => text().check(
+    // drift reads `source` here as the column, not a recursive call.
+    // ignore: recursive_getters
+    source.isIn(const ['checkIn', 'habit', 'exercise']),
+  )();
+
+  /// The id of what earned it: the Check-in, Habit or Exercise run.
+  IntColumn get sourceId => integer()();
+
+  // drift reads `amount` here as the column, not a recursive call.
+  // ignore: recursive_getters
+  IntColumn get amount => integer().check(amount.isBiggerThanValue(0))();
+  DateTimeColumn get createdAt => dateTime()();
+
+  @override
+  List<Set<Column<Object>>> get uniqueKeys => [
+    {day, source, sourceId},
+  ];
+}
+
 /// A tag seeded on first launch.
 typedef SeedTag = ({String id, String label});
 
@@ -137,7 +170,9 @@ const moreTags = <SeedTag>[
 /// features (habits, the journey, the mood calendar) can query it.
 ///
 /// UI code never uses this directly: it goes through `CheckInRepository`.
-@DriftDatabase(tables: [CheckIns, Tags, CheckInTags, Habits, HabitLog])
+@DriftDatabase(
+  tables: [CheckIns, Tags, CheckInTags, Habits, HabitLog, EnergyLedger],
+)
 class AppDatabase extends _$AppDatabase {
   /// Opens `orb.sqlite` in the app's documents folder, or [executor] when
   /// given (drift's generated migration tests pass one).
@@ -157,11 +192,12 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting(super.executor);
 
   /// 1: check-ins and tags (PMG6-49). 2: habits and habit_log (PMG6-77).
+  /// 3: energy_ledger (#33).
   ///
   /// After a bump, run `dart run drift_dev make-migrations` to save the
   /// schema in `drift_schemas/` and regenerate the migration tests.
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -175,6 +211,11 @@ class AppDatabase extends _$AppDatabase {
       from1To2: (m, schema) async {
         await m.createTable(schema.habits);
         await m.createTable(schema.habitLog);
+      },
+      // Energy starts at 0: earlier Check-ins and Habit ticks earn nothing
+      // after the fact.
+      from2To3: (m, schema) async {
+        await m.createTable(schema.energyLedger);
       },
     ),
     beforeOpen: (details) async {
