@@ -113,13 +113,19 @@ bool hasUnsavedHabitChanges({
 
 /// Short human-readable summary of [days], e.g. "Every day", "Weekdays", or
 /// "Mon, Wed, Fri".
-String formatRepeatDays(Set<int> days) {
+///
+/// With [spoken], chosen days use their full names ("Monday, Wednesday,
+/// Friday") for TalkBack labels (#64).
+String formatRepeatDays(Set<int> days, {bool spoken = false}) {
+  final dayNames = spoken
+      ? HabitSetupCopy.weekdayFull
+      : HabitSetupCopy.weekdayShort;
   return switch (repeatPresetFor(days)) {
     RepeatPreset.everyDay => HabitSetupCopy.repeatEveryDay,
     RepeatPreset.weekdays => HabitSetupCopy.repeatWeekdays,
     RepeatPreset.custom => [
       for (final day in orderedWeekdays)
-        if (days.contains(day)) HabitSetupCopy.weekdayShort[day]!,
+        if (days.contains(day)) dayNames[day]!,
     ].join(', '),
   };
 }

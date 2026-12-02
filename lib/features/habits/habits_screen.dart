@@ -110,6 +110,7 @@ class HabitsScreen extends ConsumerWidget {
               doneCount: progress.done,
               totalCount: progress.total,
               onAdd: openAdd,
+              onSeeAll: () => HabitRoutes.openAll(context),
             ),
             const SizedBox(height: OrbSpacing.lg),
             TodayHabitsList(onAdd: openAdd),
@@ -367,17 +368,20 @@ class _StartSmall extends StatelessWidget {
   }
 }
 
-/// "Habits" heading with a quiet "2 of 5" count next to it, plus an Add button.
+/// "Habits" heading with a quiet "2 of 5" count next to it, plus All Habits
+/// (#64) and Add buttons.
 class _Header extends StatelessWidget {
   const _Header({
     required this.doneCount,
     required this.totalCount,
     required this.onAdd,
+    required this.onSeeAll,
   });
 
   final int doneCount;
   final int totalCount;
   final VoidCallback onAdd;
+  final VoidCallback onSeeAll;
 
   @override
   Widget build(BuildContext context) {
@@ -385,28 +389,50 @@ class _Header extends StatelessWidget {
     return Row(
       children: [
         Expanded(
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.baseline,
-            textBaseline: TextBaseline.alphabetic,
-            children: [
-              Semantics(
-                header: true,
-                child: Text(
-                  HabitsCopy.title,
-                  style: text.headlineMedium?.copyWith(color: OrbColors.ink),
-                ),
+          // One Text.rich with the count as a baseline-aligned placeholder,
+          // so "2 of 5" sits on the heading's baseline and moves under it
+          // when the two header buttons and large font sizes leave too
+          // little room.
+          child: Semantics(
+            header: true,
+            child: Text.rich(
+              TextSpan(
+                text: HabitsCopy.title,
+                style: text.headlineMedium?.copyWith(color: OrbColors.ink),
+                children: [
+                  WidgetSpan(
+                    alignment: PlaceholderAlignment.baseline,
+                    baseline: TextBaseline.alphabetic,
+                    child: Padding(
+                      padding: const EdgeInsetsDirectional.only(
+                        start: OrbSpacing.md,
+                      ),
+                      child: Text(
+                        HabitsCopy.progress(doneCount, totalCount),
+                        key: const ValueKey('habits-count'),
+                        style: text.bodyMedium?.copyWith(
+                          color: OrbColors.textSecondary,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
               ),
-              const SizedBox(width: OrbSpacing.md),
-              Text(
-                HabitsCopy.progress(doneCount, totalCount),
-                key: const ValueKey('habits-count'),
-                style: text.bodyMedium?.copyWith(
-                  color: OrbColors.textSecondary,
-                ),
-              ),
-            ],
+            ),
           ),
         ),
+        IconButton.outlined(
+          key: const ValueKey('habits-see-all-button'),
+          onPressed: onSeeAll,
+          tooltip: HabitsCopy.seeAll,
+          style: IconButton.styleFrom(
+            side: const BorderSide(color: OrbColors.border),
+            foregroundColor: OrbColors.primary,
+            fixedSize: const Size.square(OrbSizes.touchTarget),
+          ),
+          icon: const Icon(Icons.format_list_bulleted_rounded),
+        ),
+        const SizedBox(width: OrbSpacing.sm),
         IconButton.filled(
           key: const ValueKey('habits-add-button'),
           onPressed: onAdd,
@@ -414,9 +440,9 @@ class _Header extends StatelessWidget {
           style: IconButton.styleFrom(
             backgroundColor: OrbColors.primary,
             foregroundColor: OrbColors.surface,
-            fixedSize: const Size.square(48),
+            fixedSize: const Size.square(OrbSizes.touchTarget),
           ),
-          icon: const Icon(Icons.add_rounded, size: 24),
+          icon: const Icon(Icons.add_rounded),
         ),
       ],
     );

@@ -3,17 +3,20 @@ import 'package:go_router/go_router.dart';
 
 import '../../data/habit/habit.dart';
 import 'add_habit_screen.dart';
+import 'all_habits_screen.dart';
 import 'habit_setup_screen.dart';
 import 'habit_suggestions.dart';
 
-/// Top-level routes for adding and editing Habits (PMG6-79, PMG6-80, PMG6-83).
+/// Top-level routes for adding and editing Habits (PMG6-79, PMG6-80, PMG6-83)
+/// and All Habits (#64).
 ///
 /// They sit outside the tab shell so the bottom bar stays hidden while adding
-/// or editing a Habit, matching `/check-in`.
+/// or editing a Habit and on All Habits, matching `/check-in`.
 abstract final class HabitRoutes {
   static const add = '/habits/add';
   static const setup = '/habits/setup';
   static const editPattern = '/habits/:id/edit';
+  static const all = '/habits/all';
 
   static String edit(int id) => '/habits/$id/edit';
 
@@ -21,6 +24,12 @@ abstract final class HabitRoutes {
   static Future<bool?> openAdd(BuildContext context) {
     _hideSnackBar(context);
     return context.push<bool>(add);
+  }
+
+  /// Opens All Habits (#64).
+  static Future<void> openAll(BuildContext context) {
+    _hideSnackBar(context);
+    return context.push<void>(all);
   }
 
   /// Opens the pre-filled Habit setup screen to edit or delete [habit].
@@ -37,6 +46,7 @@ abstract final class HabitRoutes {
   /// The top-level routes to register in `lib/app/router.dart`.
   static List<GoRoute> routes() => [
     GoRoute(path: add, builder: (_, _) => const AddHabitScreen()),
+    GoRoute(path: all, builder: (_, _) => const AllHabitsScreen()),
     GoRoute(
       path: setup,
       builder: (_, state) {

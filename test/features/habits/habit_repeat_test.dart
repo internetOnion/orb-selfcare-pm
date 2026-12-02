@@ -58,6 +58,15 @@ void main() {
         'Mon, Wed, Fri',
       );
     });
+
+    test('formatRepeatDays spoken uses full day names for TalkBack (#64)', () {
+      expect(formatRepeatDays(everyDayWeekdays, spoken: true), 'Every day');
+      expect(formatRepeatDays(weekdayOnlyDays, spoken: true), 'Weekdays');
+      expect(
+        formatRepeatDays({DateTime.sunday, DateTime.tuesday}, spoken: true),
+        'Tuesday, Sunday',
+      );
+    });
   });
 
   group('title, gentle limit and unsaved changes (PMG6-79, PMG6-80)', () {
