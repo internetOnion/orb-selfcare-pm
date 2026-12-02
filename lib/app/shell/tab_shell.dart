@@ -8,7 +8,7 @@ import 'orb_tab.dart';
 /// The scaffold around the four tabs: the current tab's page and the
 /// bottom bar.
 ///
-/// Android back on Space, Quest or Profile goes to Home instead of closing
+/// Android back on Space, Habits or Profile goes to Home instead of closing
 /// the app. On Home, back closes the app as usual.
 class TabShell extends StatelessWidget {
   const TabShell({super.key, required this.navigationShell});

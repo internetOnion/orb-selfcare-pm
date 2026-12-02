@@ -8,8 +8,14 @@ void main() {
     test('repeatPresetFor identifies every day, weekdays, and custom', () {
       expect(repeatPresetFor(everyDayWeekdays), RepeatPreset.everyDay);
       expect(repeatPresetFor(weekdayOnlyDays), RepeatPreset.weekdays);
-      expect(repeatPresetFor({DateTime.monday, DateTime.wednesday}), RepeatPreset.custom);
-      expect(repeatPresetFor({DateTime.saturday, DateTime.sunday}), RepeatPreset.custom);
+      expect(
+        repeatPresetFor({DateTime.monday, DateTime.wednesday}),
+        RepeatPreset.custom,
+      );
+      expect(
+        repeatPresetFor({DateTime.saturday, DateTime.sunday}),
+        RepeatPreset.custom,
+      );
     });
 
     test('daysForPreset returns expected weekday sets', () {
@@ -26,10 +32,10 @@ void main() {
     });
 
     test('toggleWeekday adds and removes days while keeping at least one', () {
-      expect(
-        toggleWeekday({DateTime.monday}, DateTime.wednesday),
-        {DateTime.monday, DateTime.wednesday},
-      );
+      expect(toggleWeekday({DateTime.monday}, DateTime.wednesday), {
+        DateTime.monday,
+        DateTime.wednesday,
+      });
       expect(
         toggleWeekday({DateTime.monday, DateTime.wednesday}, DateTime.monday),
         {DateTime.wednesday},
@@ -44,7 +50,11 @@ void main() {
       expect(formatRepeatDays(everyDayWeekdays), 'Every day');
       expect(formatRepeatDays(weekdayOnlyDays), 'Weekdays');
       expect(
-        formatRepeatDays({DateTime.friday, DateTime.monday, DateTime.wednesday}),
+        formatRepeatDays({
+          DateTime.friday,
+          DateTime.monday,
+          DateTime.wednesday,
+        }),
         'Mon, Wed, Fri',
       );
     });
@@ -57,14 +67,17 @@ void main() {
       expect(validHabitTitle('   '), isNull);
     });
 
-    test('isOverGentleHabitLimit triggers at 8 when adding and >8 when editing', () {
-      expect(isOverGentleHabitLimit(7, isEditing: false), isFalse);
-      expect(isOverGentleHabitLimit(8, isEditing: false), isTrue);
-      expect(isOverGentleHabitLimit(9, isEditing: false), isTrue);
+    test(
+      'isOverGentleHabitLimit triggers at 8 when adding and >8 when editing',
+      () {
+        expect(isOverGentleHabitLimit(7, isEditing: false), isFalse);
+        expect(isOverGentleHabitLimit(8, isEditing: false), isTrue);
+        expect(isOverGentleHabitLimit(9, isEditing: false), isTrue);
 
-      expect(isOverGentleHabitLimit(8, isEditing: true), isFalse);
-      expect(isOverGentleHabitLimit(9, isEditing: true), isTrue);
-    });
+        expect(isOverGentleHabitLimit(8, isEditing: true), isFalse);
+        expect(isOverGentleHabitLimit(9, isEditing: true), isTrue);
+      },
+    );
 
     test('hasUnsavedHabitChanges detects title, time or repeat edits', () {
       expect(

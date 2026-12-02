@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:orb_pm/app/orb_app.dart';
 import 'package:orb_pm/app/router.dart';
+import 'package:orb_pm/app/shell/orb_tab.dart';
 import 'package:orb_pm/data/check_in/check_in_repository.dart'
     show clockProvider;
 import 'package:orb_pm/data/db/app_database.dart';
@@ -93,7 +94,8 @@ void main() {
           routerProvider.overrideWithValue(router),
           overrideDatabase(db),
           clockProvider.overrideWithValue(() => clockNow),
-          if (createRepo != null) habitRepositoryProvider.overrideWithValue(repo),
+          if (createRepo != null)
+            habitRepositoryProvider.overrideWithValue(repo),
         ],
         child: const OrbApp(),
       ),
@@ -123,7 +125,10 @@ void main() {
       expect(find.byKey(const ValueKey('habit-add-own')), findsOneWidget);
       expect(find.text(HabitSetupCopy.addMyOwn), findsOneWidget);
       for (final s in suggestedHabits) {
-        expect(find.byKey(ValueKey('habit-suggestion-${s.id}')), findsOneWidget);
+        expect(
+          find.byKey(ValueKey('habit-suggestion-${s.id}')),
+          findsOneWidget,
+        );
       }
     });
 
@@ -449,7 +454,10 @@ void main() {
         // Trying to unselect the last remaining day keeps it and shows a note.
         await tester.tap(find.byKey(const ValueKey('weekday-4')));
         await tester.pumpAndSettle();
-        expect(find.byKey(const ValueKey('habit-min-day-note')), findsOneWidget);
+        expect(
+          find.byKey(const ValueKey('habit-min-day-note')),
+          findsOneWidget,
+        );
 
         await tester.tap(find.byKey(const ValueKey('habit-submit')));
         await tester.pumpAndSettle();
@@ -484,10 +492,9 @@ void main() {
         );
 
         // Before editing, it is due on Wednesday.
-        expect(
-          (await readToday(tester)).map((t) => t.habit.title),
-          ['Journal'],
-        );
+        expect((await readToday(tester)).map((t) => t.habit.title), [
+          'Journal',
+        ]);
 
         router.push(HabitRoutes.edit(existing.id), extra: existing);
         await tester.pumpAndSettle();
@@ -704,15 +711,15 @@ void main() {
     );
   });
 
-  group('Home Today\'s Habits card entry points', () {
+  group('Habits tab entry points', () {
     testWidgets(
-      'tapping Add on Home opens suggestions and returns with the new Habit shown',
+      'tapping Add on the Habits tab opens suggestions and returns with the new Habit shown',
       (tester) async {
         await pumpApp(tester, now: wednesday);
+        router.go(OrbTab.habits.path);
+        await tester.pumpAndSettle();
 
-        final addButton = find.byKey(const ValueKey('habits-add-button'));
-        await tester.scrollUntilVisible(addButton, 200);
-        await tester.tap(addButton);
+        await tester.tap(find.byKey(const ValueKey('habits-add-button')));
         await tester.pumpAndSettle();
 
         expect(location(), HabitRoutes.add);
@@ -724,13 +731,13 @@ void main() {
         await tester.tap(find.byKey(const ValueKey('habit-submit')));
         await tester.pumpAndSettle();
 
-        expect(location(), '/home');
+        expect(location(), OrbTab.habits.path);
         expect(find.text(HabitSetupCopy.suggestionWater), findsOneWidget);
       },
     );
 
     testWidgets(
-      'long-pressing a Habit row on Home opens the row menu to edit or delete',
+      'long-pressing a Habit row on the Habits tab opens the row menu to edit or delete',
       (tester) async {
         late int id;
         await pumpApp(
@@ -745,10 +752,9 @@ void main() {
           },
         );
 
-        final row = find.byKey(ValueKey('habit-row-$id'));
-        await tester.scrollUntilVisible(row, 200);
-        await tester.drag(find.byType(ListView), const Offset(0, -250));
+        router.go(OrbTab.habits.path);
         await tester.pumpAndSettle();
+        final row = find.byKey(ValueKey('habit-row-$id'));
 
         // Long-press → Edit Habit → pre-filled setup → save updates the row.
         await tester.longPress(row);
@@ -764,7 +770,7 @@ void main() {
         await tester.tap(find.byKey(const ValueKey('habit-submit')));
         await tester.pumpAndSettle();
 
-        expect(location(), '/home');
+        expect(location(), OrbTab.habits.path);
         expect(find.text('Drink warm water'), findsOneWidget);
 
         // Long-press → Delete Habit → confirm archives and removes the row.
