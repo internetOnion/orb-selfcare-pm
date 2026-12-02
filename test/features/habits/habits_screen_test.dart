@@ -689,6 +689,11 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
+      // Into the middle of the screen, below the Journey card.
+      final card = find.byKey(const ValueKey('home-habits-left-card'));
+      await tester.scrollUntilVisible(card, 200);
+      await Scrollable.ensureVisible(tester.element(card), alignment: 0.5);
+      await tester.pumpAndSettle();
 
       expect(find.text('3 Habits left today'), findsOneWidget);
       await tester.tap(find.byKey(const ValueKey('home-habits-left-card')));

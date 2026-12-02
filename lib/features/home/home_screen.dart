@@ -16,6 +16,7 @@ import '../check_in/mood_level.dart';
 import '../habits/habits_left_card.dart';
 import '../onboarding/onboarding_draft.dart';
 import '../onboarding/onboarding_routes.dart';
+import 'journey_card.dart';
 
 /// The route of the daily check-in.
 const checkInPath = '/check-in';
@@ -82,6 +83,7 @@ class HomeScreen extends ConsumerWidget {
                 pigName: profile.pigName,
               ),
             ),
+            const JourneyCard(),
             const SizedBox(height: OrbSpacing.xl),
             _TodayLabel(),
             const SizedBox(height: OrbSpacing.sm),
