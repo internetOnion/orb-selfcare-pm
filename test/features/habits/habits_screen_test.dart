@@ -282,6 +282,8 @@ void main() {
             matchesSemantics(
               label: 'Drink water, not done',
               isButton: true,
+              hasTapAction: true,
+              hasLongPressAction: true,
               hasScrollLeftAction: true,
               hasScrollRightAction: true,
             ),
@@ -296,7 +298,12 @@ void main() {
           expect(tester.getSize(tickedRow).height, greaterThanOrEqualTo(48));
           expect(
             tester.getSemantics(tickedRow),
-            matchesSemantics(label: 'Stretch, done', isButton: true),
+            matchesSemantics(
+              label: 'Stretch, done',
+              isButton: true,
+              hasTapAction: true,
+              hasLongPressAction: true,
+            ),
           );
         } finally {
           semantics.dispose();
@@ -480,7 +487,7 @@ void main() {
     );
 
     testWidgets(
-      'the Habits tab shows the list, ticks update its count straight away, and Home has no habit list',
+      'the Habits tab shows the list and ticks update its count straight away',
       (tester) async {
         SharedPreferences.setMockInitialValues({
           'profile.userName': 'Dara',
@@ -518,10 +525,6 @@ void main() {
           ),
         );
         await tester.pumpAndSettle();
-
-        // Home leaves the habit list to the Habits tab.
-        expect(find.byKey(const ValueKey('habits-list')), findsNothing);
-        expect(find.text('Drink water'), findsNothing);
 
         await tester.tap(
           find.descendant(
@@ -649,85 +652,6 @@ void main() {
       );
 
       expect(find.text(HabitsCopy.allDoneToday), findsNothing);
-    });
-  });
-
-  group('Home Habits card (PMG6-84)', () {
-    testWidgets('shows Habits left today and opens the Habits tab on tap', (
-      tester,
-    ) async {
-      SharedPreferences.setMockInitialValues({
-        'profile.userName': 'Dara',
-        'profile.pigName': 'Mochi',
-        'profile.trait': 'gentle',
-        'profile.onboardingDone': true,
-      });
-      tester.view.devicePixelRatio = 3;
-      tester.view.physicalSize = const Size(1179, 2556);
-      addTearDown(tester.view.reset);
-
-      final now = DateTime(2026, 11, 18, 9);
-      final db = memoryDatabase();
-      final repo = HabitRepository(db, now: () => now);
-      for (final title in ['Drink water', 'Stretch', 'Journal']) {
-        await repo.add(
-          title: title,
-          time: HabitTime.morning,
-          repeatDays: allDays,
-        );
-      }
-
-      final router = createRouter();
-      await tester.pumpWidget(
-        ProviderScope(
-          overrides: [
-            routerProvider.overrideWithValue(router),
-            overrideDatabase(db),
-            clockProvider.overrideWithValue(() => now),
-          ],
-          child: const OrbApp(),
-        ),
-      );
-      await tester.pumpAndSettle();
-      // Into the middle of the screen, below the Journey card.
-      final card = find.byKey(const ValueKey('home-habits-left-card'));
-      await tester.scrollUntilVisible(card, 200);
-      await Scrollable.ensureVisible(tester.element(card), alignment: 0.5);
-      await tester.pumpAndSettle();
-
-      expect(find.text('3 Habits left today'), findsOneWidget);
-      await tester.tap(find.byKey(const ValueKey('home-habits-left-card')));
-      await tester.pumpAndSettle();
-      expect(find.byType(HabitsScreen), findsOneWidget);
-      expect(
-        router.routerDelegate.currentConfiguration.last.matchedLocation,
-        OrbTab.habits.path,
-      );
-    });
-
-    testWidgets('is not on Home when the user has no Habits', (tester) async {
-      SharedPreferences.setMockInitialValues({
-        'profile.userName': 'Dara',
-        'profile.pigName': 'Mochi',
-        'profile.trait': 'gentle',
-        'profile.onboardingDone': true,
-      });
-      tester.view.devicePixelRatio = 3;
-      tester.view.physicalSize = const Size(1179, 2556);
-      addTearDown(tester.view.reset);
-
-      await tester.pumpWidget(
-        ProviderScope(
-          overrides: [
-            routerProvider.overrideWithValue(createRouter()),
-            overrideDatabase(),
-          ],
-          child: const OrbApp(),
-        ),
-      );
-      await tester.pumpAndSettle();
-
-      expect(find.byKey(const ValueKey('home-habits-left-card')), findsNothing);
     });
   });
 }

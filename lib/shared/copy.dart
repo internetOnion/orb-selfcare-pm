@@ -6,6 +6,7 @@
 library;
 
 import '../app/theme/tokens.dart';
+import '../data/exercise/need.dart';
 import '../data/habit/habit.dart';
 import '../data/profile/profile.dart';
 import '../features/check_in/mood_level.dart';
@@ -328,14 +329,29 @@ abstract final class JourneyCopy {
       '$energy of $needed Energy to $nextStop';
 }
 
-/// Text for the Habits tab and Home's Habits card
-/// (PMG6-78, PMG6-81, PMG6-82, PMG6-84).
+/// Text for the Habits tab and today's Habits on Home
+/// (PMG6-78, PMG6-81, PMG6-82, #63).
 abstract final class HabitsCopy {
   static const title = 'Habits';
   static const add = 'Add habit';
   static const doneGroup = 'Done';
 
   static String progress(int done, int total) => '$done of $total';
+
+  /// What TalkBack reads for the Habits heading on Home (#63), e.g.
+  /// "Habits, 2 of 5 done today".
+  static String homeHeadingSemantics(int done, int total) =>
+      '$title, $done of $total done today';
+
+  /// What TalkBack reads for a Habit group header, with its open or closed
+  /// state in the words, e.g. "Morning, 1 Habit, expanded".
+  static String groupSemantics(
+    String name,
+    int count, {
+    required bool expanded,
+  }) =>
+      '$name, $count ${count == 1 ? 'Habit' : 'Habits'}, '
+      '${expanded ? 'expanded' : 'collapsed'}';
 
   static const timeName = {
     HabitTime.morning: 'Morning',
@@ -356,10 +372,6 @@ abstract final class HabitsCopy {
       "Start small: add one thing you'd like to do for yourself";
   static const allDoneToday = 'All done for today';
   static const nothingDue = 'Nothing due today';
-
-  /// Home's card (PMG6-84), e.g. "3 Habits left today".
-  static String leftToday(int left) =>
-      left == 1 ? '1 Habit left today' : '$left Habits left today';
 
   // Tick and undo (PMG6-81)
   static const tickedSnackbar = 'Nice, done';
@@ -460,4 +472,193 @@ abstract final class HabitSetupCopy {
   static const cancel = 'Cancel';
   static const deleteConfirm = 'Delete';
   static const habitNotFound = 'That Habit could not be found.';
+}
+
+/// Text for the Space tab (#42).
+abstract final class SpaceCopy {
+  static const title = 'Space';
+  static const intro = 'What do you need right now?';
+  static const checkIn = HomeCopy.checkIn;
+  static const editCheckIn = 'Edit check-in';
+
+  /// An Exercise's length on its card, e.g. "3 min".
+  static String length(Duration length) => '${_minutes(length)} min';
+
+  /// What TalkBack reads for an Exercise card, e.g.
+  /// "Desk stretch, 2 minutes. Easy stretches without leaving your seat."
+  static String exerciseSemantics({
+    required String title,
+    required String description,
+    required Duration length,
+  }) {
+    final minutes = _minutes(length);
+    final spoken = minutes == 1 ? '1 minute' : '$minutes minutes';
+    return '$title, $spoken. $description';
+  }
+
+  /// Whole minutes, rounded up, at least 1.
+  static int _minutes(Duration length) =>
+      length.inSeconds <= 60 ? 1 : (length.inSeconds / 60).ceil();
+
+  /// Shown when an Exercise is opened before its intro exists.
+  static const exerciseComingSoon =
+      'This Exercise is on its way. Soon you can start it right here.';
+}
+
+/// The names of the six Needs (#42).
+abstract final class NeedCopy {
+  static String name(Need need) => switch (need) {
+    Need.calmDown => 'Calm down',
+    Need.sleepBetter => 'Sleep better',
+    Need.move => 'Move',
+    Need.bePresent => 'Be present',
+    Need.connect => 'Connect',
+    Need.grow => 'Grow',
+  };
+}
+
+/// The text of each bundled Exercise: its title, the one line on its card,
+/// the short intro and the longer "why it helps" (#42).
+///
+/// Each Exercise's own ticket adds its step text below its entry.
+abstract final class ExerciseCopy {
+  // One-minute breathing
+  static const breathingTitle = 'One-minute breathing';
+  static const breathingDescription = 'Six slow breaths, in and out.';
+  static const breathingIntro =
+      'Breathing out slowly tells your body it is safe, so your heart and '
+      'mind slow down.';
+  static const breathingWhy =
+      'When you feel stressed, your breath gets fast and your mind gets '
+      'busy. A circle grows as you breathe in for 4 seconds and shrinks as '
+      'you breathe out for 6. The longer breath out helps your body relax. '
+      'Even one minute counts.';
+
+  // Check the thought
+  static const thoughtTitle = 'Check the thought';
+  static const thoughtDescription = 'Look at one worry from a kinder side.';
+  static const thoughtIntro =
+      'A worry feels very true when it stays in your head. Looking at both '
+      'sides makes it smaller.';
+  static const thoughtWhy =
+      'When one worrying thought keeps coming back, it is hard to see it '
+      'clearly. A few short questions, one at a time, help you look at what '
+      'makes it feel true and what does not fit it. Then you write a kinder, '
+      'more balanced view. Seeing both sides often makes a worry feel '
+      'smaller. Nothing you write is kept.';
+
+  // Tomorrow list
+  static const tomorrowTitle = 'Tomorrow list';
+  static const tomorrowDescription = "Put tomorrow's to-dos down, then rest.";
+  static const tomorrowIntro =
+      'Write the few things you need to do tomorrow, then put your phone '
+      'down with a clear plan.';
+  static const tomorrowWhy =
+      'Thinking about tomorrow can keep you awake. Writing down up to five '
+      'things tells your mind they are handled, so it can stop worrying '
+      'about them tonight. You can send the list to your notes or a chat if '
+      'you want to keep it. Orb does not keep it.';
+
+  // Sleepy words
+  static const sleepyTitle = 'Sleepy words';
+  static const sleepyDescription = 'Follow one calm word as you drift off.';
+  static const sleepyIntro =
+      'Follow one calm word with the screen dim for up to 10 minutes. A '
+      'gentle way to get ready for sleep.';
+  static const sleepyWhy =
+      "When your mind won't stop in bed, sleep feels far away. Thinking of "
+      'words for each letter of one calm word gives a busy mind one gentle '
+      'thing to follow, so worries fade into the background. If you fall '
+      'asleep, you do not need to do anything.';
+
+  // Desk stretch
+  static const stretchTitle = 'Desk stretch';
+  static const stretchDescription = 'Easy stretches without leaving your seat.';
+  static const stretchIntro =
+      'Do a few easy stretches right at your desk. Hold each one and let '
+      'your body loosen up.';
+  static const stretchWhy =
+      'Sitting for hours makes your neck, shoulders and back stiff. A few '
+      'easy stretches, each held for a short time, give your body a break '
+      'without leaving your seat. Move only as far as feels comfortable. '
+      'Afterwards you feel less tight and can focus better.';
+
+  // Shake it out
+  static const shakeTitle = 'Shake it out';
+  static const shakeDescription = 'Short moves to shake off tension.';
+  static const shakeIntro =
+      'Shake out your body with short moves, then be still for a moment. '
+      'Sitting or standing, both work.';
+  static const shakeWhy =
+      'After long study or a stressful day, your body can feel tight and '
+      'heavy. Moving lets out stress and helps you feel more awake. A few '
+      'short moves, then a moment to be still and feel your body, and you '
+      'are ready to carry on.';
+
+  // Notice 3 things
+  static const noticeTitle = 'Notice 3 things';
+  static const noticeDescription = 'What you see, hear and feel, right now.';
+  static const noticeIntro =
+      'Notice what you see, hear and feel right now. Tap each time you '
+      'notice something, at your own speed.';
+  static const noticeWhy =
+      'Overthinking keeps your mind in the past or the future. Noticing '
+      'what is around you brings you back to now: first what you see, then '
+      'what you hear, then what you feel in your body. There is no timer, '
+      'so you go at your own speed.';
+
+  // Mindful sip
+  static const sipTitle = 'Mindful sip';
+  static const sipDescription = 'Turn one drink into a calm little break.';
+  static const sipIntro =
+      'Grab a drink and take slow, mindful sips. A small break just for you.';
+  static const sipWhy =
+      'We often drink without noticing. Slow sips, noticing one thing at a '
+      'time like the temperature or the taste, turn a small moment into a '
+      'calm one. Water, tea or anything you like works.';
+
+  // Thank-you message
+  static const thanksTitle = 'Thank-you message';
+  static const thanksDescription = 'Thank someone who helped you.';
+  static const thanksIntro =
+      'Think of someone who helped you and write them a short thank-you.';
+  static const thanksWhy =
+      'We often forget to thank the people who help us. Saying thanks makes '
+      'you and the other person feel good. Two short questions become a '
+      'draft you can edit and send from your phone. Orb never sends '
+      'anything by itself and does not keep your message.';
+
+  // Reach out
+  static const reachOutTitle = 'Reach out';
+  static const reachOutDescription =
+      'Send a small message to someone you trust.';
+  static const reachOutIntro =
+      'Think of someone you trust and send them a small message. Orb helps '
+      'you find the words.';
+  static const reachOutWhy =
+      'Reaching out can feel hard, so this keeps it small. Think of someone '
+      'you trust, pick what would help, and choose a starter message or '
+      'write your own. You send it from your phone when you are ready. Orb '
+      'never sends anything by itself and does not keep your message.';
+
+  // Little wins
+  static const winsTitle = 'Little wins';
+  static const winsDescription = 'Up to three small things that went well.';
+  static const winsIntro =
+      'Notice up to three small, good things you did today, even tiny ones.';
+  static const winsWhy =
+      "It is easy to see only what you didn't get to. Naming a few small "
+      'things you did today, even tiny ones, helps you see your own effort '
+      'and feel a little prouder. Nothing you write is kept.';
+
+  // Little compass
+  static const compassTitle = 'Little compass';
+  static const compassDescription = 'Find one small step for this week.';
+  static const compassIntro =
+      'Look at one part of your life and find one small step for this week.';
+  static const compassWhy =
+      'When you feel a bit lost, it is hard to know what to do next. Looking '
+      'at one part of your life, where you are now and where you would like '
+      'to be, helps you find one small step you can take this week. Nothing '
+      'you write is kept.';
 }

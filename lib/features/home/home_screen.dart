@@ -4,7 +4,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../app/shell/orb_tab.dart';
 import '../../app/theme/tokens.dart';
 import '../../data/check_in/check_in_repository.dart';
 import '../../data/energy/energy_repository.dart';
@@ -12,17 +11,12 @@ import '../../data/profile/profile.dart';
 import '../../data/profile/profile_repository.dart';
 import '../../shared/copy.dart';
 import '../../shared/pig_pose.dart';
+import '../check_in/check_in_routes.dart';
 import '../check_in/mood_level.dart';
-import '../habits/habits_left_card.dart';
+import '../habits/home_habits_section.dart';
 import '../onboarding/onboarding_draft.dart';
 import '../onboarding/onboarding_routes.dart';
 import 'journey_card.dart';
-
-/// The route of the daily check-in.
-const checkInPath = '/check-in';
-
-/// The custom Check in icon: a smiling face in a speech bubble.
-const checkInIcon = 'assets/svg/icons/check_in.svg';
 
 /// The Home tab: where the pig lives.
 ///
@@ -34,8 +28,8 @@ const checkInIcon = 'assets/svg/icons/check_in.svg';
 /// user in its trait's voice, and the Today card shows the check-in. The
 /// button turns into a quieter Edit, and both open the check-in to edit.
 ///
-/// Below the Today card, a "3 Habits left today" card (PMG6-84) opens the
-/// Habits tab. It's hidden until the user has a Habit due today.
+/// Below the Today card, today's Habits (#63): the same list as the Habits
+/// tab, so they can be ticked and unticked right on Home.
 ///
 /// Home follows `todayCheckInProvider`, so it updates as soon as a check-in
 /// is saved or edited. The provider moves to the new day at midnight and
@@ -59,7 +53,7 @@ class HomeScreen extends ConsumerWidget {
     final profile = ref.watch(profileProvider).value ?? Profile.empty;
     final today = ref.watch(todayCheckInProvider).value;
     final pose = PigPose.forLevel(today?.level);
-    void openCheckIn() => context.push(checkInPath);
+    void openCheckIn() => context.push(CheckInRoutes.path);
 
     return Scaffold(
       body: SafeArea(
@@ -91,7 +85,8 @@ class HomeScreen extends ConsumerWidget {
               _EmptyTodayCard(onTap: openCheckIn)
             else
               _TodayCard(checkIn: today, onTap: openCheckIn),
-            HabitsLeftCard(onTap: () => context.go(OrbTab.habits.path)),
+            const SizedBox(height: OrbSpacing.xl),
+            const HomeHabitsSection(),
             if (kDebugMode) ...[
               const SizedBox(height: OrbSpacing.xxl),
               const _DebugEnergyLine(),
@@ -144,7 +139,7 @@ class _Header extends StatelessWidget {
     final text = Theme.of(context).textTheme;
     // Icon only: the tooltip gives screen readers and long-press the label.
     final icon = SvgPicture.asset(
-      checkInIcon,
+      CheckInRoutes.icon,
       width: 28,
       height: 28,
       excludeFromSemantics: true,

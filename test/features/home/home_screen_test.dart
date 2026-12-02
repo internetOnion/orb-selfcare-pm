@@ -8,6 +8,7 @@ import 'package:orb_pm/app/router.dart';
 import 'package:orb_pm/data/check_in/check_in_repository.dart';
 import 'package:orb_pm/data/db/app_database.dart';
 import 'package:orb_pm/data/profile/profile.dart';
+import 'package:orb_pm/features/check_in/check_in_routes.dart';
 import 'package:orb_pm/features/check_in/mood_level.dart';
 import 'package:orb_pm/features/home/home_screen.dart';
 import 'package:orb_pm/shared/copy.dart';
@@ -99,7 +100,7 @@ void main() {
       find.descendant(of: pill, matching: find.byType(SvgPicture)),
       findsOneWidget,
     );
-    expect(svgAssets(), contains(checkInIcon));
+    expect(svgAssets(), contains(CheckInRoutes.icon));
   });
 
   testWidgets('the pig stands in the hero with its name', (tester) async {
@@ -139,7 +140,7 @@ void main() {
 
     await tester.tap(pill);
     await tester.pumpAndSettle();
-    expect(location(), checkInPath);
+    expect(location(), CheckInRoutes.path);
   });
 
   testWidgets('tapping the Today card opens the check-in', (tester) async {
@@ -150,7 +151,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(todayCard);
     await tester.pumpAndSettle();
-    expect(location(), checkInPath);
+    expect(location(), CheckInRoutes.path);
   });
 
   testWidgets('has no Your goal or Suggestions sections', (tester) async {
@@ -280,7 +281,7 @@ void main() {
       await tester.tap(todayCard);
       await tester.pumpAndSettle();
 
-      expect(location(), checkInPath);
+      expect(location(), CheckInRoutes.path);
       expect(find.text(CheckInCopy.editTitle), findsOneWidget);
     });
 

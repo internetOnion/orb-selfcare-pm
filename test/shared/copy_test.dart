@@ -64,4 +64,35 @@ void main() {
       }
     });
   });
+
+  group('HabitsCopy TalkBack labels (#63)', () {
+    test('a Habit row reads its title and whether it is done', () {
+      expect(
+        HabitsCopy.rowSemantics('Walk to class', ticked: true),
+        'Walk to class, done',
+      );
+      expect(
+        HabitsCopy.rowSemantics('Walk to class', ticked: false),
+        'Walk to class, not done',
+      );
+    });
+
+    test("Home's Habits heading reads the count in words", () {
+      expect(
+        HabitsCopy.homeHeadingSemantics(2, 5),
+        'Habits, 2 of 5 done today',
+      );
+    });
+
+    test('a Habit group header reads its count and whether it is open', () {
+      expect(
+        HabitsCopy.groupSemantics('Morning', 1, expanded: true),
+        'Morning, 1 Habit, expanded',
+      );
+      expect(
+        HabitsCopy.groupSemantics('Evening', 3, expanded: false),
+        'Evening, 3 Habits, collapsed',
+      );
+    });
+  });
 }

@@ -270,3 +270,19 @@ final todayHabitsProvider = StreamProvider<List<TodayHabit>>((ref) {
   });
   return ref.watch(habitRepositoryProvider).watchToday();
 });
+
+/// How many of today's due Habits are ticked, out of how many are due.
+typedef HabitProgress = ({int done, int total});
+
+extension HabitProgressX on HabitProgress {
+  /// Whether at least one Habit is due today and every one is ticked.
+  bool get allDone => total > 0 && done == total;
+}
+
+/// Today's "2 of 5", for Home and the Habits tab. Follows
+/// [todayHabitsProvider], so it updates on every tick, untick and edit, and
+/// moves to the new day with it. Reads 0 of 0 while loading.
+final todayHabitProgressProvider = Provider<HabitProgress>((ref) {
+  final habits = ref.watch(todayHabitsProvider).value ?? const <TodayHabit>[];
+  return (done: habits.where((h) => h.ticked).length, total: habits.length);
+});

@@ -61,16 +61,12 @@ void main() {
     expect(assets, contains(OrbTab.home.inactiveIcon));
   });
 
-  testWidgets('Space and Profile show a coming soon placeholder', (
-    tester,
-  ) async {
+  testWidgets('Profile shows a coming soon placeholder', (tester) async {
     await pumpApp(tester);
-    for (final t in [OrbTab.space, OrbTab.profile]) {
-      await tester.tap(tab(t));
-      await tester.pumpAndSettle();
-      expect(location(), t.path);
-      expect(find.text('Coming soon'), findsOneWidget);
-    }
+    await tester.tap(tab(OrbTab.profile));
+    await tester.pumpAndSettle();
+    expect(location(), OrbTab.profile.path);
+    expect(find.text('Coming soon'), findsOneWidget);
   });
 
   testWidgets('each tab keeps its own stack', (tester) async {
