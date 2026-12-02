@@ -12,8 +12,8 @@ import 'package:orb_pm/app/router.dart';
 import 'package:orb_pm/data/check_in/check_in_repository.dart';
 import 'package:orb_pm/app/theme/tokens.dart';
 import 'package:orb_pm/data/db/app_database.dart';
+import 'package:orb_pm/features/check_in/check_in_routes.dart';
 import 'package:orb_pm/features/check_in/mood_level.dart';
-import 'package:orb_pm/features/home/home_screen.dart';
 import 'package:orb_pm/shared/copy.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -78,7 +78,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    router.push(checkInPath);
+    router.push(CheckInRoutes.path);
     await tester.pumpAndSettle();
   }
 

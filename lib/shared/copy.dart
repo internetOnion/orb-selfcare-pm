@@ -455,13 +455,13 @@ abstract final class SpaceCopy {
 
 /// The names of the six Needs (#42).
 abstract final class NeedCopy {
-  static const name = {
-    Need.calmDown: 'Calm down',
-    Need.sleepBetter: 'Sleep better',
-    Need.move: 'Move',
-    Need.bePresent: 'Be present',
-    Need.connect: 'Connect',
-    Need.grow: 'Grow',
+  static String name(Need need) => switch (need) {
+    Need.calmDown => 'Calm down',
+    Need.sleepBetter => 'Sleep better',
+    Need.move => 'Move',
+    Need.bePresent => 'Be present',
+    Need.connect => 'Connect',
+    Need.grow => 'Grow',
   };
 }
 
@@ -539,9 +539,9 @@ abstract final class ExerciseCopy {
       'Sitting or standing, both work.';
   static const shakeWhy =
       'After long study or a stressful day, your body can feel tight and '
-      'heavy. Moving lets out stress and gives you energy. A few short '
-      'moves, then a moment to be still and feel your body, and you are '
-      'ready to carry on.';
+      'heavy. Moving lets out stress and helps you feel more awake. A few '
+      'short moves, then a moment to be still and feel your body, and you '
+      'are ready to carry on.';
 
   // Notice 3 things
   static const noticeTitle = 'Notice 3 things';

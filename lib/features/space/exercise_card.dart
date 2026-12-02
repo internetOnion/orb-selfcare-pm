@@ -35,6 +35,7 @@ class ExerciseCard extends StatelessWidget {
           length: exercise.length,
         ),
         excludeSemantics: true,
+        onTap: onTap,
         child: InkWell(
           key: ValueKey('exercise-card-${exercise.id}'),
           onTap: onTap,

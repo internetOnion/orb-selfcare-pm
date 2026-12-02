@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../data/profile/profile.dart';
 import '../data/profile/profile_repository.dart';
+import '../features/check_in/check_in_routes.dart';
 import '../features/check_in/check_in_screen.dart';
 import '../features/habits/habit_routes.dart';
 import '../features/habits/habits_screen.dart';
@@ -79,7 +80,10 @@ GoRouter createRouter({
       // Outside the shell: no bottom bar.
       GoRoute(path: splashPath, builder: (_, _) => const SplashScreen()),
       OnboardingRoutes.route(),
-      GoRoute(path: '/check-in', builder: (_, _) => const CheckInScreen()),
+      GoRoute(
+        path: CheckInRoutes.path,
+        builder: (_, _) => const CheckInScreen(),
+      ),
       ...HabitRoutes.routes(),
       ...SpaceRoutes.routes(),
       GoRoute(

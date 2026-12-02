@@ -9,7 +9,7 @@ import '../../data/exercise/exercise.dart';
 import '../../data/exercise/exercise_catalogue.dart';
 import '../../data/exercise/need.dart';
 import '../../shared/copy.dart';
-import '../home/home_screen.dart' show checkInIcon, checkInPath;
+import '../check_in/check_in_routes.dart';
 import 'exercise_card.dart';
 import 'need_icon.dart';
 import 'space_routes.dart';
@@ -41,7 +41,7 @@ class SpaceScreen extends ConsumerWidget {
           children: [
             _Header(
               checkedIn: checkedIn,
-              onCheckIn: () => context.push(checkInPath),
+              onCheckIn: () => context.push(CheckInRoutes.path),
             ),
             const SizedBox(height: OrbSpacing.xs),
             Text(
@@ -94,7 +94,10 @@ class _Header extends StatelessWidget {
           style: OutlinedButton.styleFrom(
             padding: const EdgeInsets.symmetric(horizontal: OrbSpacing.lg),
           ),
-          icon: SvgPicture.asset(checkInIcon, excludeFromSemantics: true),
+          icon: SvgPicture.asset(
+            CheckInRoutes.icon,
+            excludeFromSemantics: true,
+          ),
           label: Text(checkedIn ? SpaceCopy.editCheckIn : SpaceCopy.checkIn),
         ),
       ],
@@ -139,7 +142,7 @@ class _NeedSection extends StatelessWidget {
               child: Semantics(
                 header: true,
                 child: Text(
-                  NeedCopy.name[need]!,
+                  NeedCopy.name(need),
                   style: text.titleLarge?.copyWith(color: OrbColors.ink),
                 ),
               ),
