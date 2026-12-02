@@ -1,7 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:orb_pm/data/habit/habit.dart';
 import 'package:orb_pm/features/habits/habit_repeat.dart';
-import 'package:orb_pm/features/habits/habit_suggestions.dart';
 
 void main() {
   group('repeat presets and weekdays (PMG6-83)', () {
@@ -149,23 +148,6 @@ void main() {
       expect(changed(currentNeed: Need.move), isTrue);
       expect(changed(initialNeed: Need.move), isTrue);
       expect(changed(currentIcon: HabitIcon.walk), isTrue);
-    });
-  });
-
-  group('suggestedHabits (PMG6-79)', () {
-    test('provides 8 unique starter Habits including ticket examples', () {
-      expect(suggestedHabits, hasLength(8));
-      final ids = suggestedHabits.map((s) => s.id).toSet();
-      final titles = suggestedHabits.map((s) => s.title).toSet();
-      expect(ids, hasLength(8));
-      expect(titles, hasLength(8));
-      expect(titles, contains('Drink a glass of water'));
-      expect(titles, contains('Go outside for 5 minutes'));
-      expect(titles, contains('Put the phone away before bed'));
-      for (final s in suggestedHabits) {
-        expect(s.title.trim(), isNotEmpty);
-        expect(s.defaultRepeatDays, isNotEmpty);
-      }
     });
   });
 }

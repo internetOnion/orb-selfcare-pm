@@ -14,7 +14,6 @@ import 'package:orb_pm/data/habit/habit_repository.dart';
 import 'package:orb_pm/features/habits/habit_repeat.dart';
 import 'package:orb_pm/features/habits/habit_routes.dart';
 import 'package:orb_pm/features/habits/habit_row_actions.dart';
-import 'package:orb_pm/features/habits/habit_suggestions.dart';
 import 'package:orb_pm/shared/copy.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -119,8 +118,19 @@ void main() {
   Future<List<TodayHabit>> readToday(WidgetTester tester) async =>
       (await tester.runAsync(() => repo.watchToday().first))!;
 
-  group('PMG6-79 Add a Habit', () {
-    testWidgets('shows 8 suggested Habits and Add my own without bottom bar', (
+  /// On the Need picker, opens Calm down and taps its "Take 3 slow breaths
+  /// before class" suggestion (weekdays, morning).
+  Future<void> pickSlowBreaths(WidgetTester tester) async {
+    await tester.tap(find.byKey(const ValueKey('add-habit-need-calmDown')));
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.byKey(const ValueKey('habit-suggestion-slow-breaths-before-class')),
+    );
+    await tester.pumpAndSettle();
+  }
+
+  group('#61 Add a Habit by Need', () {
+    testWidgets('Add opens the six Needs and Create my own, no bottom bar', (
       tester,
     ) async {
       await pumpApp(tester);
@@ -130,14 +140,14 @@ void main() {
 
       expect(location(), HabitRoutes.add);
       expect(find.byType(NavigationBar), findsNothing);
-      expect(find.byKey(const ValueKey('habit-add-own')), findsOneWidget);
-      expect(find.text(HabitSetupCopy.addMyOwn), findsOneWidget);
-      for (final s in suggestedHabits) {
+      expect(find.text(HabitSetupCopy.needPickerTitle), findsOneWidget);
+      for (final need in Need.values) {
         expect(
-          find.byKey(ValueKey('habit-suggestion-${s.id}')),
+          find.byKey(ValueKey('add-habit-need-${need.name}')),
           findsOneWidget,
         );
       }
+      expect(find.byKey(const ValueKey('habit-create-own')), findsOneWidget);
     });
 
     testWidgets(
@@ -147,66 +157,75 @@ void main() {
         router.push(HabitRoutes.add);
         await tester.pumpAndSettle();
 
-        await tester.tap(find.byKey(const ValueKey('habit-suggestion-water')));
-        await tester.pumpAndSettle();
+        await pickSlowBreaths(tester);
 
         expect(location(), HabitRoutes.setup);
         final field = tester.widget<TextField>(
           find.byKey(const ValueKey('habit-name-field')),
         );
-        expect(field.controller?.text, 'Drink a glass of water');
+        expect(field.controller?.text, 'Take 3 slow breaths before class');
         expect(find.text(HabitSetupCopy.addButton), findsOneWidget);
 
         await tester.tap(find.byKey(const ValueKey('habit-submit')));
         await tester.pumpAndSettle();
 
-        // Both setup and suggestions screens popped back to the caller.
+        // Setup, suggestions and the Need picker all popped back.
         expect(location(), '/home');
         final active = await repo.listActive();
         expect(active, hasLength(1));
-        expect(active.single.title, 'Drink a glass of water');
+        expect(active.single.title, 'Take 3 slow breaths before class');
         expect(active.single.time, HabitTime.morning);
-        expect(active.single.repeatDays, everyDayWeekdays);
+        expect(active.single.repeatDays, weekdayOnlyDays);
+        expect(active.single.need, Need.calmDown);
+        expect(active.single.icon, HabitIcon.breath);
 
         final dueToday = await readToday(tester);
-        expect(dueToday.map((t) => t.habit.title), ['Drink a glass of water']);
+        expect(dueToday.map((t) => t.habit.title), [
+          'Take 3 slow breaths before class',
+        ]);
       },
     );
 
-    testWidgets('Add my own refuses an empty name and saves a custom Habit', (
-      tester,
-    ) async {
-      await pumpApp(tester);
-      router.push(HabitRoutes.add);
-      await tester.pumpAndSettle();
+    testWidgets(
+      'Create my own refuses an empty name and saves a custom Habit',
+      (tester) async {
+        await pumpApp(tester);
+        router.push(HabitRoutes.add);
+        await tester.pumpAndSettle();
 
-      await tester.tap(find.byKey(const ValueKey('habit-add-own')));
-      await tester.pumpAndSettle();
+        await tester.scrollUntilVisible(
+          find.byKey(const ValueKey('habit-create-own')),
+          200,
+        );
+        await tester.tap(find.byKey(const ValueKey('habit-create-own')));
+        await tester.pumpAndSettle();
 
-      // Blank name is rejected inline without saving.
-      await tester.tap(find.byKey(const ValueKey('habit-submit')));
-      await tester.pumpAndSettle();
-      expect(find.text(HabitSetupCopy.nameEmptyError), findsOneWidget);
-      expect(await repo.listActive(), isEmpty);
+        // Blank name is rejected inline without saving.
+        await tester.tap(find.byKey(const ValueKey('habit-submit')));
+        await tester.pumpAndSettle();
+        expect(find.text(HabitSetupCopy.nameEmptyError), findsOneWidget);
+        expect(await repo.listActive(), isEmpty);
 
-      // Entering a real name clears the error and saves.
-      await tester.enterText(
-        find.byKey(const ValueKey('habit-name-field')),
-        'Read 5 pages',
-      );
-      await tester.tap(find.byKey(const ValueKey('habit-time-evening')));
-      await tester.pumpAndSettle();
-      expect(find.text(HabitSetupCopy.nameEmptyError), findsNothing);
+        // Entering a real name clears the error and saves.
+        await tester.enterText(
+          find.byKey(const ValueKey('habit-name-field')),
+          'Read 5 pages',
+        );
+        await tester.tap(find.byKey(const ValueKey('habit-time-evening')));
+        await tester.pumpAndSettle();
+        expect(find.text(HabitSetupCopy.nameEmptyError), findsNothing);
 
-      await tester.tap(find.byKey(const ValueKey('habit-submit')));
-      await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const ValueKey('habit-submit')));
+        await tester.pumpAndSettle();
 
-      expect(location(), '/home');
-      final saved = (await repo.listActive()).single;
-      expect(saved.title, 'Read 5 pages');
-      expect(saved.time, HabitTime.evening);
-      expect(saved.repeatDays, everyDayWeekdays);
-    });
+        expect(location(), '/home');
+        final saved = (await repo.listActive()).single;
+        expect(saved.title, 'Read 5 pages');
+        expect(saved.time, HabitTime.evening);
+        expect(saved.repeatDays, everyDayWeekdays);
+        expect(saved.need, isNull);
+      },
+    );
 
     testWidgets(
       'over 8 active Habits shows a gentle note and never blocks adding',
@@ -231,7 +250,11 @@ void main() {
           findsOneWidget,
         );
 
-        await tester.tap(find.byKey(const ValueKey('habit-add-own')));
+        await tester.scrollUntilVisible(
+          find.byKey(const ValueKey('habit-create-own')),
+          200,
+        );
+        await tester.tap(find.byKey(const ValueKey('habit-create-own')));
         await tester.pumpAndSettle();
         expect(
           find.byKey(const ValueKey('habit-over-limit-note')),
@@ -546,8 +569,7 @@ void main() {
 
         router.push(HabitRoutes.add);
         await tester.pumpAndSettle();
-        await tester.tap(find.byKey(const ValueKey('habit-suggestion-water')));
-        await tester.pumpAndSettle();
+        await pickSlowBreaths(tester);
 
         // Start saving (paused on gate).
         await tester.tap(find.byKey(const ValueKey('habit-submit')));
@@ -655,7 +677,11 @@ void main() {
           findsOneWidget,
         );
 
-        await tester.tap(find.byKey(const ValueKey('habit-add-own')));
+        await tester.scrollUntilVisible(
+          find.byKey(const ValueKey('habit-create-own')),
+          200,
+        );
+        await tester.tap(find.byKey(const ValueKey('habit-create-own')));
         // Mid-transition frame: Add screen is still animating out and keeps its note.
         await tester.pump(const Duration(milliseconds: 50));
         expect(
@@ -692,8 +718,7 @@ void main() {
           findsNothing,
         );
 
-        await tester.tap(find.byKey(const ValueKey('habit-suggestion-water')));
-        await tester.pumpAndSettle();
+        await pickSlowBreaths(tester);
         expect(
           find.byKey(const ValueKey('habit-over-limit-note')),
           findsNothing,
@@ -721,7 +746,7 @@ void main() {
 
   group('Habits tab entry points', () {
     testWidgets(
-      'tapping Add on the Habits tab opens suggestions and returns with the new Habit shown',
+      'tapping Add on the Habits tab opens the Need picker and returns with the new Habit shown',
       (tester) async {
         await pumpApp(tester, now: wednesday);
         router.go(OrbTab.habits.path);
@@ -732,15 +757,14 @@ void main() {
 
         expect(location(), HabitRoutes.add);
 
-        await tester.tap(find.byKey(const ValueKey('habit-suggestion-water')));
-        await tester.pumpAndSettle();
+        await pickSlowBreaths(tester);
         expect(location(), HabitRoutes.setup);
 
         await tester.tap(find.byKey(const ValueKey('habit-submit')));
         await tester.pumpAndSettle();
 
         expect(location(), OrbTab.habits.path);
-        expect(find.text(HabitSetupCopy.suggestionWater), findsOneWidget);
+        expect(find.text(HabitSuggestionCopy.slowBreaths), findsOneWidget);
       },
     );
 

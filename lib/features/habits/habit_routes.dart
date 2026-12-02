@@ -2,22 +2,28 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../data/habit/habit.dart';
+import '../../data/habit/habit_suggestion.dart';
 import 'add_habit_screen.dart';
 import 'habit_setup_screen.dart';
-import 'habit_suggestions.dart';
 
-/// Top-level routes for adding and editing Habits (PMG6-79, PMG6-80, PMG6-83).
+/// Top-level routes for adding and editing Habits (PMG6-79, PMG6-80, PMG6-83,
+/// #61).
 ///
 /// They sit outside the tab shell so the bottom bar stays hidden while adding
 /// or editing a Habit, matching `/check-in`.
 abstract final class HabitRoutes {
   static const add = '/habits/add';
+  static const addForNeedPattern = '/habits/add/:need';
   static const setup = '/habits/setup';
   static const editPattern = '/habits/:id/edit';
 
+  /// The suggested Habits for [need] (#61).
+  static String addForNeed(Need need) => '/habits/add/${need.name}';
+
   static String edit(int id) => '/habits/$id/edit';
 
-  /// Opens the Add Habit suggestions screen.
+  /// Opens "What would you like to care for?", the first step of adding a
+  /// Habit (#61).
   static Future<bool?> openAdd(BuildContext context) {
     _hideSnackBar(context);
     return context.push<bool>(add);
@@ -34,9 +40,20 @@ abstract final class HabitRoutes {
   static void _hideSnackBar(BuildContext context) =>
       ScaffoldMessenger.maybeOf(context)?.hideCurrentSnackBar();
 
+  static final _needsByName = Need.values.asNameMap();
+
   /// The top-level routes to register in `lib/app/router.dart`.
   static List<GoRoute> routes() => [
     GoRoute(path: add, builder: (_, _) => const AddHabitScreen()),
+    GoRoute(
+      path: addForNeedPattern,
+      builder: (_, state) {
+        final need = _needsByName[state.pathParameters['need']];
+        // An unknown Need falls back to the Need picker.
+        if (need == null) return const AddHabitScreen();
+        return HabitSuggestionsScreen(need: need);
+      },
+    ),
     GoRoute(
       path: setup,
       builder: (_, state) {
@@ -44,6 +61,7 @@ abstract final class HabitRoutes {
         return HabitSetupScreen(
           habit: extra is Habit ? extra : null,
           suggestion: extra is HabitSuggestion ? extra : null,
+          initialNeed: extra is Need ? extra : null,
         );
       },
     ),

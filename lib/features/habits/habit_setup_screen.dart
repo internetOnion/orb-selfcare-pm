@@ -7,12 +7,12 @@ import 'package:go_router/go_router.dart';
 
 import '../../app/theme/tokens.dart';
 import '../../data/habit/habit_repository.dart';
+import '../../data/habit/habit_suggestion.dart';
 import '../../shared/copy.dart';
 import '../../shared/habit_icon_data.dart';
 import '../../shared/need_icon.dart';
 import 'habit_repeat.dart';
 import 'habit_row_actions.dart';
-import 'habit_suggestions.dart';
 
 /// One-screen Habit setup used for both adding (PMG6-79) and editing/deleting
 /// (PMG6-80), including weekday repeat selection (PMG6-83).
@@ -23,6 +23,7 @@ class HabitSetupScreen extends ConsumerStatefulWidget {
     this.habitId,
     this.isEditRoute = false,
     this.suggestion,
+    this.initialNeed,
   });
 
   /// Provided when editing an already-loaded Habit.
@@ -35,8 +36,13 @@ class HabitSetupScreen extends ConsumerStatefulWidget {
   /// shows the not-found state instead of falling back to add mode.
   final bool isEditRoute;
 
-  /// Provided when adding from a suggested Habit.
+  /// Provided when adding from a suggested Habit (#61): pre-fills its name,
+  /// Need, icon, repeat days and time of day.
   final HabitSuggestion? suggestion;
+
+  /// Pre-selects this Need when adding a Habit of the User's own from a
+  /// Need's suggestions (#61).
+  final Need? initialNeed;
 
   @override
   ConsumerState<HabitSetupScreen> createState() => _HabitSetupScreenState();
@@ -111,12 +117,14 @@ class _HabitSetupScreenState extends ConsumerState<HabitSetupScreen> {
       _notFound = true;
     } else if (suggestion != null) {
       _initialTitle = suggestion.title;
-      _initialTime = suggestion.defaultTime;
-      _initialRepeatDays = {...suggestion.defaultRepeatDays};
+      _initialTime = suggestion.time;
+      _initialRepeatDays = {...suggestion.repeatDays};
       _title.text = suggestion.title;
-      _time = suggestion.defaultTime;
-      _repeatDays = {...suggestion.defaultRepeatDays};
+      _time = suggestion.time;
+      _repeatDays = {...suggestion.repeatDays};
       _preset = repeatPresetFor(_repeatDays);
+      _initialNeed = suggestion.need;
+      _need = suggestion.need;
       _initialIcon = suggestion.icon;
       _icon = suggestion.icon;
     } else {
@@ -126,6 +134,8 @@ class _HabitSetupScreenState extends ConsumerState<HabitSetupScreen> {
       _time = HabitTime.anytime;
       _repeatDays = {...everyDayWeekdays};
       _preset = RepeatPreset.everyDay;
+      _initialNeed = widget.initialNeed;
+      _need = widget.initialNeed;
     }
   }
 
