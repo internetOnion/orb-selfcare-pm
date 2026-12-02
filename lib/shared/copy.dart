@@ -291,6 +291,43 @@ abstract final class CheckInCopy {
       'Feeling ${levelName[level]}';
 }
 
+/// Text for the Journey: the Stops and Home's Journey card (#35).
+abstract final class JourneyCopy {
+  /// The Province every Stop is in, for now.
+  static const phnomPenh = 'Phnom Penh';
+
+  // The Stops, in route order. The names are real; the sentences, fun
+  // facts and photo credits are placeholders until the real Stop content
+  // lands (#41). Each one says so, so nothing made up reaches a User as
+  // a fact.
+  static const watPhnom = 'Wat Phnom';
+  static const royalPalace = 'Royal Palace';
+  static const nationalMuseum = 'National Museum';
+  static const independenceMonument = 'Independence Monument';
+  static const placeholderSentences = [
+    'Placeholder: a few plain sentences about this place come later.',
+    'Placeholder: the real text is still being written and checked.',
+  ];
+  static const placeholderFunFact =
+      'Placeholder: a checked fun fact about this place comes later.';
+  static const placeholderPhotoCredit = 'Placeholder: no photo yet.';
+
+  /// The Journey card's title while the Companion waits at [stop].
+  static String visiting(String stop) => 'Visiting $stop';
+
+  /// Under the bar: how full it is, for example "10 of 40 to travel on".
+  static String toTravelOn(int energy, int needed) =>
+      '$energy of $needed to travel on';
+
+  /// Under the bar, beside [toTravelOn]: where the Companion goes next.
+  static String nextStop(String stop) => 'Next: $stop';
+
+  /// What TalkBack reads for the bar, for example
+  /// "25 of 40 Energy to Royal Palace".
+  static String barSemantics(int energy, int needed, String nextStop) =>
+      '$energy of $needed Energy to $nextStop';
+}
+
 /// Text for the Habits tab and today's Habits on Home
 /// (PMG6-78, PMG6-81, PMG6-82, #63).
 abstract final class HabitsCopy {
@@ -501,21 +538,26 @@ abstract final class SpaceCopy {
     required String description,
     required Duration length,
   }) {
-    final minutes = _minutes(length);
-    final spoken = minutes == 1 ? '1 minute' : '$minutes minutes';
-    return '$title, $spoken. $description';
+    return '$title, ${spokenLength(length)}. $description';
   }
+
+  /// An Exercise's length as TalkBack reads it, e.g. "1 minute".
+  static String spokenLength(Duration length) {
+    final minutes = _minutes(length);
+    return minutes == 1 ? '1 minute' : '$minutes minutes';
+  }
+
+  /// What TalkBack adds to a Need heading, read as "Double tap to learn
+  /// more". The heading opens the Need's page (#43).
+  static const openNeedHint = 'learn more';
 
   /// Whole minutes, rounded up, at least 1.
   static int _minutes(Duration length) =>
       length.inSeconds <= 60 ? 1 : (length.inSeconds / 60).ceil();
-
-  /// Shown when an Exercise is opened before its intro exists.
-  static const exerciseComingSoon =
-      'This Exercise is on its way. Soon you can start it right here.';
 }
 
-/// The names of the six Needs (#42).
+/// The names of the six Needs (#42) and the short description on each
+/// Need's page (#43).
 abstract final class NeedCopy {
   static String name(Need need) => switch (need) {
     Need.calmDown => 'Calm down',
@@ -525,6 +567,47 @@ abstract final class NeedCopy {
     Need.connect => 'Connect',
     Need.grow => 'Grow',
   };
+
+  /// What the Need's Exercises are for, at the top of its page.
+  static String description(Need need) => switch (need) {
+    Need.calmDown =>
+      'For when your mind is racing or your body feels tense. These help '
+          'you slow down, one breath or one thought at a time.',
+    Need.sleepBetter =>
+      'For winding down at night. These help you set tomorrow aside and '
+          'let your mind get sleepy.',
+    Need.move =>
+      'For when you have been sitting for a long time. A few minutes of '
+          'moving wakes up your body and clears your head.',
+    Need.bePresent =>
+      'For coming back to right now. These help you notice what is around '
+          'you, gently and without hurry.',
+    Need.connect =>
+      'For feeling closer to the people in your life. A small message can '
+          'mean a lot, to them and to you.',
+    Need.grow =>
+      'For noticing how far you have come and what matters to you. Small '
+          'steps count.',
+  };
+}
+
+/// Text on an Exercise's intro, before it starts (#43).
+abstract final class ExerciseIntroCopy {
+  /// The info button that opens and closes the "why it helps" text.
+  static const whyItHelps = 'Why it helps';
+
+  /// What TalkBack reads for the info button, e.g. "Why it helps, expanded".
+  static String whyItHelpsSemantics({required bool expanded}) =>
+      '$whyItHelps, ${expanded ? 'expanded' : 'collapsed'}';
+
+  static const start = 'Start';
+
+  /// Under Start while it is disabled, until the Exercise frame exists.
+  static const startSoon = 'Starting Exercises is coming soon.';
+
+  /// What TalkBack reads for the length, e.g. "About 2 minutes".
+  static String lengthSemantics(Duration length) =>
+      'About ${SpaceCopy.spokenLength(length)}';
 }
 
 /// The text of each bundled Exercise: its title, the one line on its card,

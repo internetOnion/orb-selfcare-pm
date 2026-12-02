@@ -108,6 +108,9 @@ abstract final class OrbRadii {
 
 /// Fixed sizes of small, repeated elements.
 abstract final class OrbSizes {
+  /// The round badge holding an icon at the start of a Home card.
+  static const double iconBadge = 44;
+
   /// The smallest touch target: 48dp, Material and Android's minimum.
   static const double touchTarget = 48;
 

@@ -19,7 +19,8 @@ import 'space_routes.dart';
 ///
 /// The Check-in shortcut opens `/check-in`, which pre-fills today's entry if
 /// there is one; its label turns into "Edit check-in" after today's
-/// Check-in, as on Home. Tapping an Exercise card opens that Exercise.
+/// Check-in, as on Home. Tapping a Need's heading opens the Need's page;
+/// tapping an Exercise card opens that Exercise's intro.
 class SpaceScreen extends ConsumerWidget {
   const SpaceScreen({super.key});
 
@@ -53,6 +54,7 @@ class SpaceScreen extends ConsumerWidget {
               _NeedSection(
                 need: need,
                 exercises: catalogue.forNeed(need),
+                onOpenNeed: () => SpaceRoutes.openNeed(context, need),
                 onOpen: (exercise) =>
                     SpaceRoutes.openExercise(context, exercise.id),
               ),
@@ -106,15 +108,21 @@ class _Header extends StatelessWidget {
 }
 
 /// One Need: its icon and name as a heading, then its Exercise cards.
+///
+/// The heading is a button of at least 48dp that opens the Need's page
+/// (#43). TalkBack reads it as "Calm down, heading, button, double tap to
+/// learn more".
 class _NeedSection extends StatelessWidget {
   const _NeedSection({
     required this.need,
     required this.exercises,
+    required this.onOpenNeed,
     required this.onOpen,
   });
 
   final Need need;
   final List<Exercise> exercises;
+  final VoidCallback onOpenNeed;
   final ValueChanged<Exercise> onOpen;
 
   @override
@@ -123,31 +131,47 @@ class _NeedSection extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Row(
-          children: [
-            Container(
-              padding: const EdgeInsets.all(OrbSpacing.sm),
-              decoration: const BoxDecoration(
-                color: OrbColors.mist,
-                shape: BoxShape.circle,
+        Semantics(
+          header: true,
+          button: true,
+          onTapHint: SpaceCopy.openNeedHint,
+          child: InkWell(
+            key: ValueKey('need-heading-${need.name}'),
+            onTap: onOpenNeed,
+            borderRadius: BorderRadius.circular(OrbRadii.md),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(
+                minHeight: kMinInteractiveDimension,
               ),
-              child: Icon(
-                needIcon(need),
-                color: OrbColors.primary,
-                applyTextScaling: true,
+              child: Row(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(OrbSpacing.sm),
+                    decoration: const BoxDecoration(
+                      color: OrbColors.mist,
+                      shape: BoxShape.circle,
+                    ),
+                    child: Icon(
+                      needIcon(need),
+                      color: OrbColors.primary,
+                      applyTextScaling: true,
+                    ),
+                  ),
+                  const SizedBox(width: OrbSpacing.md),
+                  Expanded(
+                    child: Text(
+                      NeedCopy.name(need),
+                      style: text.titleLarge?.copyWith(color: OrbColors.ink),
+                    ),
+                  ),
+                  const Icon(
+                    Icons.chevron_right_rounded,
+                    color: OrbColors.textMuted,
+                  ),
+                ],
               ),
             ),
-            const SizedBox(width: OrbSpacing.md),
-            Expanded(
-              child: Semantics(
-                header: true,
-                child: Text(
-                  NeedCopy.name(need),
-                  style: text.titleLarge?.copyWith(color: OrbColors.ink),
-                ),
-              ),
-            ),
-          ],
+          ),
         ),
         for (final exercise in exercises) ...[
           const SizedBox(height: OrbSpacing.sm),

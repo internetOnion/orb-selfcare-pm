@@ -182,7 +182,7 @@ class _TodayHabitsListState extends ConsumerState<TodayHabitsList>
 
   Future<void> _tickHabit(TodayHabit item) async {
     final repo = ref.read(habitRepositoryProvider);
-    await repo.tick(item.habit.id);
+    final day = await repo.tick(item.habit.id);
     if (!mounted) return;
     final messenger = ScaffoldMessenger.maybeOf(context);
     messenger?.hideCurrentSnackBar();
@@ -190,10 +190,14 @@ class _TodayHabitsListState extends ConsumerState<TodayHabitsList>
       SnackBar(
         content: const Text(HabitsCopy.tickedSnackbar),
         duration: const Duration(seconds: 4),
+        // An action makes a snackbar persist by default. Time out unless
+        // TalkBack or accessible navigation is on, so it stays long enough.
+        persist: MediaQuery.accessibleNavigationOf(context),
         action: SnackBarAction(
           label: HabitsCopy.undo,
           onPressed: () {
-            repo.untick(item.habit.id);
+            // The tick's own day, so an Undo after midnight still works.
+            repo.untick(item.habit.id, day: day);
           },
         ),
       ),

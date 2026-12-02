@@ -65,7 +65,7 @@ class ExerciseCard extends StatelessWidget {
                           ),
                         ),
                         const SizedBox(height: OrbSpacing.sm),
-                        _LengthPill(length: exercise.length),
+                        ExerciseLengthPill(length: exercise.length),
                       ],
                     ),
                   ),
@@ -84,9 +84,10 @@ class ExerciseCard extends StatelessWidget {
   }
 }
 
-/// "2 min" with a small clock, on a mist pill.
-class _LengthPill extends StatelessWidget {
-  const _LengthPill({required this.length});
+/// "2 min" with a small clock, on a mist pill. Shared by the card and the
+/// Exercise intro.
+class ExerciseLengthPill extends StatelessWidget {
+  const ExerciseLengthPill({super.key, required this.length});
 
   final Duration length;
 
