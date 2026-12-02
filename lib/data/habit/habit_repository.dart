@@ -26,11 +26,13 @@ class HabitRepository {
   /// Adds a Habit at the end of its time of day and returns its id.
   ///
   /// [title] is trimmed and must not be blank. [repeatDays] are ISO
-  /// weekdays, 1 to 7, and must not be empty.
+  /// weekdays, 1 to 7, and must not be empty. [need] is optional.
   Future<int> add({
     required String title,
     required HabitTime time,
     required Set<int> repeatDays,
+    Need? need,
+    HabitIcon icon = HabitIcon.fallback,
   }) async {
     final cleanTitle = _checkTitle(title);
     final days = _encodeDays(repeatDays);
@@ -44,6 +46,8 @@ class HabitRepository {
               repeatDays: days,
               sortOrder: await _nextSortOrder(time),
               createdAt: _now(),
+              need: Value(need?.name),
+              icon: Value(icon.name),
             ),
           );
     });
@@ -51,6 +55,9 @@ class HabitRepository {
 
   /// Changes the given fields of Habit [id]. With no fields given, nothing
   /// changes.
+  ///
+  /// [need] sets a Need; [clearNeed] takes it away, leaving the Habit with
+  /// none. Giving both is an error.
   ///
   /// Moving it to another [time] puts it last there. Ticks already made are
   /// kept, even today's when the new [repeatDays] leave out today: earned
@@ -60,10 +67,23 @@ class HabitRepository {
     String? title,
     HabitTime? time,
     Set<int>? repeatDays,
+    Need? need,
+    bool clearNeed = false,
+    HabitIcon? icon,
   }) async {
+    if (need != null && clearNeed) {
+      throw ArgumentError('Give need or clearNeed, not both');
+    }
     // drift skips an update with no values and reports 0 rows, which
     // _update would read as a missing Habit.
-    if (title == null && time == null && repeatDays == null) return;
+    if (title == null &&
+        time == null &&
+        repeatDays == null &&
+        need == null &&
+        !clearNeed &&
+        icon == null) {
+      return;
+    }
     final cleanTitle = title == null ? null : _checkTitle(title);
     final days = repeatDays == null ? null : _encodeDays(repeatDays);
     await _db.transaction(() async {
@@ -85,6 +105,8 @@ class HabitRepository {
           timeOfDay: time == null ? const Value.absent() : Value(time.name),
           repeatDays: Value.absentIfNull(days),
           sortOrder: sortOrder,
+          need: clearNeed ? const Value(null) : Value.absentIfNull(need?.name),
+          icon: Value.absentIfNull(icon?.name),
         ),
       );
     });
@@ -118,9 +140,9 @@ class HabitRepository {
   /// Watches every Habit that isn't archived, by time of day, then
   /// [Habit.sortOrder]. Updates on every add, edit and archive.
   Stream<List<Habit>> watchActive() {
-    return (_db.select(_db.habits)..where((h) => h.archived.not()))
-        .watch()
-        .map((rows) => _sorted(rows.map(_toHabit)));
+    return (_db.select(_db.habits)..where((h) => h.archived.not())).watch().map(
+      (rows) => _sorted(rows.map(_toHabit)),
+    );
   }
 
   /// The active (non-archived) Habit with [id], or null if missing or
@@ -234,6 +256,8 @@ class HabitRepository {
     repeatDays: {for (final d in row.repeatDays.split(',')) int.parse(d)},
     sortOrder: row.sortOrder,
     createdAt: row.createdAt,
+    need: row.need == null ? null : Need.values.byName(row.need!),
+    icon: HabitIcon.fromId(row.icon),
   );
 
   static List<Habit> _sorted(Iterable<Habit> habits) =>

@@ -18,8 +18,7 @@ abstract final class HabitRoutes {
   static String edit(int id) => '/habits/$id/edit';
 
   /// Opens the Add Habit suggestions screen.
-  static Future<bool?> openAdd(BuildContext context) =>
-      context.push<bool>(add);
+  static Future<bool?> openAdd(BuildContext context) => context.push<bool>(add);
 
   /// Opens the pre-filled Habit setup screen to edit or delete [habit].
   static Future<bool?> openEdit(BuildContext context, Habit habit) =>

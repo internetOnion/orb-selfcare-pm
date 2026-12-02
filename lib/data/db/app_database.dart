@@ -88,6 +88,27 @@ class Habits extends Table {
   /// The order within a time of day. New Habits go last.
   IntColumn get sortOrder => integer()();
   DateTimeColumn get createdAt => dateTime()();
+
+  /// A `Need` name, or null for no Need (#60). Habits made before schema 4
+  /// have none.
+  TextColumn get need => text().nullable().check(
+    // drift reads `need` here as the column, not a recursive call.
+    // ignore: recursive_getters
+    need.isIn(const [
+      'calmDown',
+      'sleepBetter',
+      'move',
+      'bePresent',
+      'connect',
+      'grow',
+    ]),
+  )();
+
+  /// A `HabitIcon` name, or null for a Habit made before schema 4 (#60).
+  ///
+  /// Not checked here, so the icon set can grow without a migration: an
+  /// unknown id reads as `HabitIcon.fallback`.
+  TextColumn get icon => text().nullable()();
 }
 
 /// One row per Habit per day it was ticked. Unticking deletes the row.
@@ -192,12 +213,12 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting(super.executor);
 
   /// 1: check-ins and tags (PMG6-49). 2: habits and habit_log (PMG6-77).
-  /// 3: energy_ledger (#33).
+  /// 3: energy_ledger (#33). 4: a Need and an icon on habits (#60).
   ///
   /// After a bump, run `dart run drift_dev make-migrations` to save the
   /// schema in `drift_schemas/` and regenerate the migration tests.
   @override
-  int get schemaVersion => 3;
+  int get schemaVersion => 4;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -216,6 +237,12 @@ class AppDatabase extends _$AppDatabase {
       // after the fact.
       from2To3: (m, schema) async {
         await m.createTable(schema.energyLedger);
+      },
+      // Existing Habits keep no Need and no stored icon; they show
+      // HabitIcon.fallback.
+      from3To4: (m, schema) async {
+        await m.addColumn(schema.habits, schema.habits.need);
+        await m.addColumn(schema.habits, schema.habits.icon);
       },
     ),
     beforeOpen: (details) async {

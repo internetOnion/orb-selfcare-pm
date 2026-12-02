@@ -6,6 +6,8 @@ import 'package:go_router/go_router.dart';
 import '../../app/theme/tokens.dart';
 import '../../data/habit/habit_repository.dart';
 import '../../shared/copy.dart';
+import '../../shared/habit_icon_data.dart';
+import '../space/need_icon.dart';
 import 'habit_repeat.dart';
 import 'habit_row_actions.dart';
 import 'habit_suggestions.dart';
@@ -50,8 +52,12 @@ class _HabitSetupScreenState extends ConsumerState<HabitSetupScreen> {
   late String _initialTitle;
   late HabitTime _initialTime;
   late Set<int> _initialRepeatDays;
+  Need? _initialNeed;
+  HabitIcon _initialIcon = HabitIcon.fallback;
 
   late HabitTime _time;
+  Need? _need;
+  HabitIcon _icon = HabitIcon.fallback;
   late Set<int> _repeatDays;
   late RepeatPreset _preset;
 
@@ -70,6 +76,10 @@ class _HabitSetupScreenState extends ConsumerState<HabitSetupScreen> {
       currentTitle: _title.text,
       currentTime: _time,
       currentRepeatDays: _repeatDays,
+      initialNeed: _initialNeed,
+      currentNeed: _need,
+      initialIcon: _initialIcon,
+      currentIcon: _icon,
     );
   }
 
@@ -105,6 +115,8 @@ class _HabitSetupScreenState extends ConsumerState<HabitSetupScreen> {
       _time = suggestion.defaultTime;
       _repeatDays = {...suggestion.defaultRepeatDays};
       _preset = repeatPresetFor(_repeatDays);
+      _initialIcon = suggestion.icon;
+      _icon = suggestion.icon;
     } else {
       _initialTitle = '';
       _initialTime = HabitTime.anytime;
@@ -124,6 +136,10 @@ class _HabitSetupScreenState extends ConsumerState<HabitSetupScreen> {
     _time = habit.time;
     _repeatDays = {...habit.repeatDays};
     _preset = repeatPresetFor(habit.repeatDays);
+    _initialNeed = habit.need;
+    _need = habit.need;
+    _initialIcon = habit.icon;
+    _icon = habit.icon;
   }
 
   Future<void> _loadHabit(int id) async {
@@ -217,12 +233,17 @@ class _HabitSetupScreenState extends ConsumerState<HabitSetupScreen> {
           title: cleanTitle,
           time: _time,
           repeatDays: _repeatDays,
+          need: _need,
+          clearNeed: _need == null,
+          icon: _icon,
         );
       } else {
         await repo.add(
           title: cleanTitle,
           time: _time,
           repeatDays: _repeatDays,
+          need: _need,
+          icon: _icon,
         );
       }
       if (!mounted) return;
@@ -238,9 +259,9 @@ class _HabitSetupScreenState extends ConsumerState<HabitSetupScreen> {
       );
       if (!mounted) return;
       setState(() => _saving = false);
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text(HabitSetupCopy.saveFailed)),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text(HabitSetupCopy.saveFailed)));
     }
   }
 
@@ -265,9 +286,9 @@ class _HabitSetupScreenState extends ConsumerState<HabitSetupScreen> {
       );
       if (!mounted) return;
       setState(() => _saving = false);
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text(HabitSetupCopy.saveFailed)),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text(HabitSetupCopy.saveFailed)));
     }
   }
 
@@ -299,8 +320,7 @@ class _HabitSetupScreenState extends ConsumerState<HabitSetupScreen> {
     final text = Theme.of(context).textTheme;
     final activeCount = ref.watch(activeHabitsProvider).value?.length ?? 0;
     final showOverLimit =
-        !_saving &&
-        isOverGentleHabitLimit(activeCount, isEditing: _isEditing);
+        !_saving && isOverGentleHabitLimit(activeCount, isEditing: _isEditing);
     final repeatChangedInEdit =
         _editingHabit != null && !sameWeekdays(_repeatDays, _initialRepeatDays);
 
@@ -416,6 +436,29 @@ class _HabitSetupScreenState extends ConsumerState<HabitSetupScreen> {
                               onSelected: (time) =>
                                   setState(() => _time = time),
                             ),
+                            const SizedBox(height: OrbSpacing.xl),
+                            _SectionLabel(HabitSetupCopy.needLabel),
+                            const SizedBox(height: OrbSpacing.xs),
+                            Text(
+                              HabitSetupCopy.needHelp,
+                              style: text.bodySmall?.copyWith(
+                                color: OrbColors.textSecondary,
+                              ),
+                            ),
+                            const SizedBox(height: OrbSpacing.sm),
+                            _NeedPicker(
+                              selected: _need,
+                              onSelected: (need) =>
+                                  setState(() => _need = need),
+                            ),
+                            const SizedBox(height: OrbSpacing.xl),
+                            _SectionLabel(HabitSetupCopy.iconLabel),
+                            const SizedBox(height: OrbSpacing.sm),
+                            _IconPicker(
+                              selected: _icon,
+                              onSelected: (icon) =>
+                                  setState(() => _icon = icon),
+                            ),
                           ],
                         ),
                       ),
@@ -477,9 +520,8 @@ class _SectionLabel extends StatelessWidget {
       header: true,
       child: Text(
         label,
-        style: Theme.of(
-          context,
-        ).textTheme.titleMedium?.copyWith(color: OrbColors.ink),
+        style: Theme.of(context).textTheme.titleMedium
+            ?.copyWith(color: OrbColors.ink),
       ),
     );
   }
@@ -514,9 +556,8 @@ class _GentleNoteBanner extends StatelessWidget {
           Expanded(
             child: Text(
               text,
-              style: Theme.of(
-                context,
-              ).textTheme.bodyMedium?.copyWith(color: OrbColors.ink),
+              style: Theme.of(context).textTheme.bodyMedium
+                  ?.copyWith(color: OrbColors.ink),
             ),
           ),
         ],
@@ -690,6 +731,125 @@ class _TimeOfDayPicker extends StatelessWidget {
               materialTapTargetSize: MaterialTapTargetSize.padded,
             ),
         ],
+      ),
+    );
+  }
+}
+
+/// The six Needs, plus None (#60). A Habit doesn't have to have a Need.
+class _NeedPicker extends StatelessWidget {
+  const _NeedPicker({required this.selected, required this.onSelected});
+
+  final Need? selected;
+  final ValueChanged<Need?> onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(OrbSpacing.lg),
+      decoration: BoxDecoration(
+        color: OrbColors.surface,
+        borderRadius: BorderRadius.circular(OrbRadii.lg),
+        border: Border.all(color: OrbColors.border),
+      ),
+      child: Wrap(
+        spacing: OrbSpacing.sm,
+        runSpacing: OrbSpacing.sm,
+        children: [
+          ChoiceChip(
+            key: const ValueKey('habit-need-none'),
+            label: const Text(HabitSetupCopy.needNone),
+            selected: selected == null,
+            onSelected: (_) => onSelected(null),
+            materialTapTargetSize: MaterialTapTargetSize.padded,
+          ),
+          for (final need in Need.values)
+            ChoiceChip(
+              key: ValueKey('habit-need-${need.name}'),
+              // The avatar gives way to a check mark when selected, so the
+              // choice isn't shown by colour alone.
+              avatar: Icon(needIcon(need), color: OrbColors.primary),
+              label: Text(NeedCopy.name(need)),
+              selected: selected == need,
+              onSelected: (_) => onSelected(need),
+              materialTapTargetSize: MaterialTapTargetSize.padded,
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Every [HabitIcon] as a 48dp choice (#60).
+class _IconPicker extends StatelessWidget {
+  const _IconPicker({required this.selected, required this.onSelected});
+
+  final HabitIcon selected;
+  final ValueChanged<HabitIcon> onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(OrbSpacing.md),
+      decoration: BoxDecoration(
+        color: OrbColors.surface,
+        borderRadius: BorderRadius.circular(OrbRadii.lg),
+        border: Border.all(color: OrbColors.border),
+      ),
+      child: Wrap(
+        spacing: OrbSpacing.xs,
+        runSpacing: OrbSpacing.xs,
+        children: [
+          for (final icon in HabitIcon.values)
+            _IconChoice(
+              icon: icon,
+              selected: icon == selected,
+              onTap: () => onSelected(icon),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _IconChoice extends StatelessWidget {
+  const _IconChoice({
+    required this.icon,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final HabitIcon icon;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      selected: selected,
+      inMutuallyExclusiveGroup: true,
+      label: HabitIconCopy.name(icon),
+      excludeSemantics: true,
+      onTap: onTap,
+      child: Material(
+        color: selected ? OrbColors.primary : OrbColors.mist,
+        // Filled when selected, like the weekday chips: a change in
+        // lightness, not only in hue. TalkBack reads the selected state.
+        shape: const CircleBorder(),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          key: ValueKey('habit-icon-${icon.name}'),
+          onTap: onTap,
+          child: SizedBox(
+            width: 48,
+            height: 48,
+            child: Icon(
+              habitIconData(icon),
+              color: selected ? OrbColors.surface : OrbColors.primary,
+            ),
+          ),
+        ),
       ),
     );
   }

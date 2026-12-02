@@ -1,8 +1,9 @@
 // dart format width=80
 // ignore_for_file: unused_local_variable, unused_import
-import 'package:drift/drift.dart';
+import 'package:drift/drift.dart' hide isNull;
 import 'package:drift_dev/api/migrations_native.dart';
 import 'package:orb_pm/data/db/app_database.dart';
+import 'package:orb_pm/data/habit/habit_repository.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'generated/schema.dart';
@@ -10,6 +11,7 @@ import 'generated/schema.dart';
 import 'generated/schema_v1.dart' as v1;
 import 'generated/schema_v2.dart' as v2;
 import 'generated/schema_v3.dart' as v3;
+import 'generated/schema_v4.dart' as v4;
 
 void main() {
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
@@ -286,5 +288,179 @@ void main() {
         expect(await newDb.select(newDb.energyLedger).get(), isEmpty);
       },
     );
+  });
+
+  // A v3 install's Check-ins, Habits, ticks and Energy must survive the
+  // upgrade to v4, and its Habits get no Need and no stored icon (#60).
+  test('migration from v3 to v4 does not corrupt data', () async {
+    const created = 1795000000; // Unix seconds, as drift stores dates.
+
+    await verifier.testWithDataIntegrity(
+      oldVersion: 3,
+      newVersion: 4,
+      createOld: v3.DatabaseAtV3.new,
+      createNew: v4.DatabaseAtV4.new,
+      openTestedDatabase: AppDatabase.new,
+      createItems: (batch, oldDb) {
+        batch.insertAll(oldDb.checkIns, [
+          const v3.CheckInsData(
+            id: 1,
+            day: '2026-11-18',
+            level: 4,
+            emotion: 'happy',
+            note: 'Good walk',
+            createdAt: created,
+            updatedAt: created,
+          ),
+        ]);
+        batch.insertAll(oldDb.tags, [
+          const v3.TagsData(
+            id: 'work',
+            label: 'Work',
+            sortOrder: 0,
+            isPrimary: 1,
+          ),
+        ]);
+        batch.insertAll(oldDb.checkInTags, [
+          const v3.CheckInTagsData(checkInId: 1, tagId: 'work'),
+        ]);
+        batch.insertAll(oldDb.habits, [
+          const v3.HabitsData(
+            id: 1,
+            title: 'Drink water',
+            timeOfDay: 'morning',
+            repeatDays: '1,3,5',
+            archived: 0,
+            sortOrder: 0,
+            createdAt: created,
+          ),
+          const v3.HabitsData(
+            id: 2,
+            title: 'Stretch',
+            timeOfDay: 'evening',
+            repeatDays: '1,2,3,4,5,6,7',
+            archived: 1,
+            sortOrder: 0,
+            createdAt: created,
+          ),
+        ]);
+        batch.insertAll(oldDb.habitLog, [
+          const v3.HabitLogData(
+            habitId: 1,
+            day: '2026-11-18',
+            tickedAt: created,
+          ),
+        ]);
+        batch.insertAll(oldDb.energyLedger, [
+          const v3.EnergyLedgerData(
+            id: 1,
+            day: '2026-11-18',
+            source: 'checkIn',
+            sourceId: 1,
+            amount: 10,
+            createdAt: created,
+          ),
+          const v3.EnergyLedgerData(
+            id: 2,
+            day: '2026-11-18',
+            source: 'habit',
+            sourceId: 1,
+            amount: 5,
+            createdAt: created + 60,
+          ),
+        ]);
+      },
+      validateItems: (newDb) async {
+        expect(await newDb.select(newDb.checkIns).get(), [
+          const v4.CheckInsData(
+            id: 1,
+            day: '2026-11-18',
+            level: 4,
+            emotion: 'happy',
+            note: 'Good walk',
+            createdAt: created,
+            updatedAt: created,
+          ),
+        ]);
+        expect(await newDb.select(newDb.checkInTags).get(), [
+          const v4.CheckInTagsData(checkInId: 1, tagId: 'work'),
+        ]);
+        expect(await newDb.select(newDb.habits).get(), [
+          const v4.HabitsData(
+            id: 1,
+            title: 'Drink water',
+            timeOfDay: 'morning',
+            repeatDays: '1,3,5',
+            archived: 0,
+            sortOrder: 0,
+            createdAt: created,
+          ),
+          const v4.HabitsData(
+            id: 2,
+            title: 'Stretch',
+            timeOfDay: 'evening',
+            repeatDays: '1,2,3,4,5,6,7',
+            archived: 1,
+            sortOrder: 0,
+            createdAt: created,
+          ),
+        ]);
+        expect(await newDb.select(newDb.habitLog).get(), [
+          const v4.HabitLogData(
+            habitId: 1,
+            day: '2026-11-18',
+            tickedAt: created,
+          ),
+        ]);
+        expect(await newDb.select(newDb.energyLedger).get(), [
+          const v4.EnergyLedgerData(
+            id: 1,
+            day: '2026-11-18',
+            source: 'checkIn',
+            sourceId: 1,
+            amount: 10,
+            createdAt: created,
+          ),
+          const v4.EnergyLedgerData(
+            id: 2,
+            day: '2026-11-18',
+            source: 'habit',
+            sourceId: 1,
+            amount: 5,
+            createdAt: created + 60,
+          ),
+        ]);
+      },
+    );
+  });
+
+  // A Habit made before #60 still loads in the app, with no Need and the
+  // default icon.
+  test('a Habit made at v3 loads with no Need and the default icon', () async {
+    final schema = await verifier.schemaAt(3);
+    final oldDb = v3.DatabaseAtV3(schema.newConnection());
+    await oldDb
+        .into(oldDb.habits)
+        .insert(
+          const v3.HabitsData(
+            id: 1,
+            title: 'Drink water',
+            timeOfDay: 'morning',
+            repeatDays: '1,2,3,4,5,6,7',
+            archived: 0,
+            sortOrder: 0,
+            createdAt: 1795000000,
+          ),
+        );
+    await oldDb.close();
+
+    final db = AppDatabase(schema.newConnection());
+    addTearDown(db.close);
+    await verifier.migrateAndValidate(db, 4);
+
+    final habit = (await HabitRepository(db).listActive()).single;
+    expect(habit.title, 'Drink water');
+    expect(habit.need, isNull);
+    expect(habit.icon, HabitIcon.fallback);
   });
 }

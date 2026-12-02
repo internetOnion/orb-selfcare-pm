@@ -1082,6 +1082,32 @@ class $HabitsTable extends Habits with TableInfo<$HabitsTable, HabitRow> {
     type: DriftSqlType.dateTime,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _needMeta = const VerificationMeta('need');
+  @override
+  late final GeneratedColumn<String> need = GeneratedColumn<String>(
+    'need',
+    aliasedName,
+    true,
+    check: () => need.isIn(const [
+      'calmDown',
+      'sleepBetter',
+      'move',
+      'bePresent',
+      'connect',
+      'grow',
+    ]),
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _iconMeta = const VerificationMeta('icon');
+  @override
+  late final GeneratedColumn<String> icon = GeneratedColumn<String>(
+    'icon',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -1091,6 +1117,8 @@ class $HabitsTable extends Habits with TableInfo<$HabitsTable, HabitRow> {
     archived,
     sortOrder,
     createdAt,
+    need,
+    icon,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -1153,6 +1181,18 @@ class $HabitsTable extends Habits with TableInfo<$HabitsTable, HabitRow> {
     } else if (isInserting) {
       context.missing(_createdAtMeta);
     }
+    if (data.containsKey('need')) {
+      context.handle(
+        _needMeta,
+        need.isAcceptableOrUnknown(data['need']!, _needMeta),
+      );
+    }
+    if (data.containsKey('icon')) {
+      context.handle(
+        _iconMeta,
+        icon.isAcceptableOrUnknown(data['icon']!, _iconMeta),
+      );
+    }
     return context;
   }
 
@@ -1190,6 +1230,14 @@ class $HabitsTable extends Habits with TableInfo<$HabitsTable, HabitRow> {
         DriftSqlType.dateTime,
         data['${effectivePrefix}created_at'],
       )!,
+      need: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}need'],
+      ),
+      icon: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}icon'],
+      ),
     );
   }
 
@@ -1217,6 +1265,16 @@ class HabitRow extends DataClass implements Insertable<HabitRow> {
   /// The order within a time of day. New Habits go last.
   final int sortOrder;
   final DateTime createdAt;
+
+  /// A `Need` name, or null for no Need (#60). Habits made before schema 4
+  /// have none.
+  final String? need;
+
+  /// A `HabitIcon` name, or null for a Habit made before schema 4 (#60).
+  ///
+  /// Not checked here, so the icon set can grow without a migration: an
+  /// unknown id reads as `HabitIcon.fallback`.
+  final String? icon;
   const HabitRow({
     required this.id,
     required this.title,
@@ -1225,6 +1283,8 @@ class HabitRow extends DataClass implements Insertable<HabitRow> {
     required this.archived,
     required this.sortOrder,
     required this.createdAt,
+    this.need,
+    this.icon,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -1236,6 +1296,12 @@ class HabitRow extends DataClass implements Insertable<HabitRow> {
     map['archived'] = Variable<bool>(archived);
     map['sort_order'] = Variable<int>(sortOrder);
     map['created_at'] = Variable<DateTime>(createdAt);
+    if (!nullToAbsent || need != null) {
+      map['need'] = Variable<String>(need);
+    }
+    if (!nullToAbsent || icon != null) {
+      map['icon'] = Variable<String>(icon);
+    }
     return map;
   }
 
@@ -1248,6 +1314,8 @@ class HabitRow extends DataClass implements Insertable<HabitRow> {
       archived: Value(archived),
       sortOrder: Value(sortOrder),
       createdAt: Value(createdAt),
+      need: need == null && nullToAbsent ? const Value.absent() : Value(need),
+      icon: icon == null && nullToAbsent ? const Value.absent() : Value(icon),
     );
   }
 
@@ -1264,6 +1332,8 @@ class HabitRow extends DataClass implements Insertable<HabitRow> {
       archived: serializer.fromJson<bool>(json['archived']),
       sortOrder: serializer.fromJson<int>(json['sortOrder']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      need: serializer.fromJson<String?>(json['need']),
+      icon: serializer.fromJson<String?>(json['icon']),
     );
   }
   @override
@@ -1277,6 +1347,8 @@ class HabitRow extends DataClass implements Insertable<HabitRow> {
       'archived': serializer.toJson<bool>(archived),
       'sortOrder': serializer.toJson<int>(sortOrder),
       'createdAt': serializer.toJson<DateTime>(createdAt),
+      'need': serializer.toJson<String?>(need),
+      'icon': serializer.toJson<String?>(icon),
     };
   }
 
@@ -1288,6 +1360,8 @@ class HabitRow extends DataClass implements Insertable<HabitRow> {
     bool? archived,
     int? sortOrder,
     DateTime? createdAt,
+    Value<String?> need = const Value.absent(),
+    Value<String?> icon = const Value.absent(),
   }) => HabitRow(
     id: id ?? this.id,
     title: title ?? this.title,
@@ -1296,6 +1370,8 @@ class HabitRow extends DataClass implements Insertable<HabitRow> {
     archived: archived ?? this.archived,
     sortOrder: sortOrder ?? this.sortOrder,
     createdAt: createdAt ?? this.createdAt,
+    need: need.present ? need.value : this.need,
+    icon: icon.present ? icon.value : this.icon,
   );
   HabitRow copyWithCompanion(HabitsCompanion data) {
     return HabitRow(
@@ -1308,6 +1384,8 @@ class HabitRow extends DataClass implements Insertable<HabitRow> {
       archived: data.archived.present ? data.archived.value : this.archived,
       sortOrder: data.sortOrder.present ? data.sortOrder.value : this.sortOrder,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      need: data.need.present ? data.need.value : this.need,
+      icon: data.icon.present ? data.icon.value : this.icon,
     );
   }
 
@@ -1320,7 +1398,9 @@ class HabitRow extends DataClass implements Insertable<HabitRow> {
           ..write('repeatDays: $repeatDays, ')
           ..write('archived: $archived, ')
           ..write('sortOrder: $sortOrder, ')
-          ..write('createdAt: $createdAt')
+          ..write('createdAt: $createdAt, ')
+          ..write('need: $need, ')
+          ..write('icon: $icon')
           ..write(')'))
         .toString();
   }
@@ -1334,6 +1414,8 @@ class HabitRow extends DataClass implements Insertable<HabitRow> {
     archived,
     sortOrder,
     createdAt,
+    need,
+    icon,
   );
   @override
   bool operator ==(Object other) =>
@@ -1345,7 +1427,9 @@ class HabitRow extends DataClass implements Insertable<HabitRow> {
           other.repeatDays == this.repeatDays &&
           other.archived == this.archived &&
           other.sortOrder == this.sortOrder &&
-          other.createdAt == this.createdAt);
+          other.createdAt == this.createdAt &&
+          other.need == this.need &&
+          other.icon == this.icon);
 }
 
 class HabitsCompanion extends UpdateCompanion<HabitRow> {
@@ -1356,6 +1440,8 @@ class HabitsCompanion extends UpdateCompanion<HabitRow> {
   final Value<bool> archived;
   final Value<int> sortOrder;
   final Value<DateTime> createdAt;
+  final Value<String?> need;
+  final Value<String?> icon;
   const HabitsCompanion({
     this.id = const Value.absent(),
     this.title = const Value.absent(),
@@ -1364,6 +1450,8 @@ class HabitsCompanion extends UpdateCompanion<HabitRow> {
     this.archived = const Value.absent(),
     this.sortOrder = const Value.absent(),
     this.createdAt = const Value.absent(),
+    this.need = const Value.absent(),
+    this.icon = const Value.absent(),
   });
   HabitsCompanion.insert({
     this.id = const Value.absent(),
@@ -1373,6 +1461,8 @@ class HabitsCompanion extends UpdateCompanion<HabitRow> {
     this.archived = const Value.absent(),
     required int sortOrder,
     required DateTime createdAt,
+    this.need = const Value.absent(),
+    this.icon = const Value.absent(),
   }) : title = Value(title),
        timeOfDay = Value(timeOfDay),
        repeatDays = Value(repeatDays),
@@ -1386,6 +1476,8 @@ class HabitsCompanion extends UpdateCompanion<HabitRow> {
     Expression<bool>? archived,
     Expression<int>? sortOrder,
     Expression<DateTime>? createdAt,
+    Expression<String>? need,
+    Expression<String>? icon,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -1395,6 +1487,8 @@ class HabitsCompanion extends UpdateCompanion<HabitRow> {
       if (archived != null) 'archived': archived,
       if (sortOrder != null) 'sort_order': sortOrder,
       if (createdAt != null) 'created_at': createdAt,
+      if (need != null) 'need': need,
+      if (icon != null) 'icon': icon,
     });
   }
 
@@ -1406,6 +1500,8 @@ class HabitsCompanion extends UpdateCompanion<HabitRow> {
     Value<bool>? archived,
     Value<int>? sortOrder,
     Value<DateTime>? createdAt,
+    Value<String?>? need,
+    Value<String?>? icon,
   }) {
     return HabitsCompanion(
       id: id ?? this.id,
@@ -1415,6 +1511,8 @@ class HabitsCompanion extends UpdateCompanion<HabitRow> {
       archived: archived ?? this.archived,
       sortOrder: sortOrder ?? this.sortOrder,
       createdAt: createdAt ?? this.createdAt,
+      need: need ?? this.need,
+      icon: icon ?? this.icon,
     );
   }
 
@@ -1442,6 +1540,12 @@ class HabitsCompanion extends UpdateCompanion<HabitRow> {
     if (createdAt.present) {
       map['created_at'] = Variable<DateTime>(createdAt.value);
     }
+    if (need.present) {
+      map['need'] = Variable<String>(need.value);
+    }
+    if (icon.present) {
+      map['icon'] = Variable<String>(icon.value);
+    }
     return map;
   }
 
@@ -1454,7 +1558,9 @@ class HabitsCompanion extends UpdateCompanion<HabitRow> {
           ..write('repeatDays: $repeatDays, ')
           ..write('archived: $archived, ')
           ..write('sortOrder: $sortOrder, ')
-          ..write('createdAt: $createdAt')
+          ..write('createdAt: $createdAt, ')
+          ..write('need: $need, ')
+          ..write('icon: $icon')
           ..write(')'))
         .toString();
   }
@@ -3145,6 +3251,8 @@ typedef $$HabitsTableCreateCompanionBuilder = HabitsCompanion Function({
   Value<bool> archived,
   required int sortOrder,
   required DateTime createdAt,
+  Value<String?> need,
+  Value<String?> icon,
 });
 typedef $$HabitsTableUpdateCompanionBuilder = HabitsCompanion Function({
   Value<int> id,
@@ -3154,6 +3262,8 @@ typedef $$HabitsTableUpdateCompanionBuilder = HabitsCompanion Function({
   Value<bool> archived,
   Value<int> sortOrder,
   Value<DateTime> createdAt,
+  Value<String?> need,
+  Value<String?> icon,
 });
 
 final class $$HabitsTableReferences
@@ -3220,6 +3330,16 @@ class $$HabitsTableFilterComposer
 
   ColumnFilters<DateTime> get createdAt => $composableBuilder(
     column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get need => $composableBuilder(
+    column: $table.need,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get icon => $composableBuilder(
+    column: $table.icon,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -3292,6 +3412,16 @@ class $$HabitsTableOrderingComposer
     column: $table.createdAt,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get need => $composableBuilder(
+    column: $table.need,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get icon => $composableBuilder(
+    column: $table.icon,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$HabitsTableAnnotationComposer
@@ -3325,6 +3455,12 @@ class $$HabitsTableAnnotationComposer
 
   GeneratedColumn<DateTime> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<String> get need =>
+      $composableBuilder(column: $table.need, builder: (column) => column);
+
+  GeneratedColumn<String> get icon =>
+      $composableBuilder(column: $table.icon, builder: (column) => column);
 
   Expression<T> habitLogRefs<T extends Object>(
     Expression<T> Function($$HabitLogTableAnnotationComposer a) f,
@@ -3387,6 +3523,8 @@ class $$HabitsTableTableManager
                 Value<bool> archived = const Value.absent(),
                 Value<int> sortOrder = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
+                Value<String?> need = const Value.absent(),
+                Value<String?> icon = const Value.absent(),
               }) => HabitsCompanion(
                 id: id,
                 title: title,
@@ -3395,6 +3533,8 @@ class $$HabitsTableTableManager
                 archived: archived,
                 sortOrder: sortOrder,
                 createdAt: createdAt,
+                need: need,
+                icon: icon,
               ),
           createCompanionCallback:
               ({
@@ -3405,6 +3545,8 @@ class $$HabitsTableTableManager
                 Value<bool> archived = const Value.absent(),
                 required int sortOrder,
                 required DateTime createdAt,
+                Value<String?> need = const Value.absent(),
+                Value<String?> icon = const Value.absent(),
               }) => HabitsCompanion.insert(
                 id: id,
                 title: title,
@@ -3413,6 +3555,8 @@ class $$HabitsTableTableManager
                 archived: archived,
                 sortOrder: sortOrder,
                 createdAt: createdAt,
+                need: need,
+                icon: icon,
               ),
           withReferenceMapper: (p0) => p0
               .map(
