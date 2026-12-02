@@ -389,6 +389,8 @@ abstract final class HabitSetupCopy {
   static const createMyOwn = 'Create my own Habit';
   static const createMyOwnSubtitle = 'Write a Habit in your own words';
   static const openNeedHint = 'see suggested Habits';
+  static const setUpSuggestionHint = 'set up this Habit';
+  static const setUpOwnHint = 'set up your own Habit';
 
   /// The heading above a Need's suggested Habits.
   static String suggestionsTitle(Need need) => switch (need) {

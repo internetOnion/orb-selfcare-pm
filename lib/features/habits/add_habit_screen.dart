@@ -380,47 +380,51 @@ class _AddOwnCard extends StatelessWidget {
         side: const BorderSide(color: OrbColors.soft),
       ),
       clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: OrbSizes.touchTarget),
-          child: Padding(
-            padding: const EdgeInsets.all(OrbSpacing.lg),
-            child: Row(
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(OrbSpacing.sm),
-                  decoration: const BoxDecoration(
-                    color: OrbColors.primary,
-                    shape: BoxShape.circle,
+      child: Semantics(
+        button: true,
+        onTapHint: HabitSetupCopy.setUpOwnHint,
+        child: InkWell(
+          onTap: onTap,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: OrbSizes.touchTarget),
+            child: Padding(
+              padding: const EdgeInsets.all(OrbSpacing.lg),
+              child: Row(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(OrbSpacing.sm),
+                    decoration: const BoxDecoration(
+                      color: OrbColors.primary,
+                      shape: BoxShape.circle,
+                    ),
+                    child: const Icon(
+                      Icons.add_rounded,
+                      color: OrbColors.surface,
+                      applyTextScaling: true,
+                    ),
                   ),
-                  child: const Icon(
-                    Icons.add_rounded,
-                    color: OrbColors.surface,
-                    applyTextScaling: true,
-                  ),
-                ),
-                const SizedBox(width: OrbSpacing.md),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        title,
-                        style: text.titleMedium?.copyWith(
-                          color: OrbColors.primary,
+                  const SizedBox(width: OrbSpacing.md),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          title,
+                          style: text.titleMedium?.copyWith(
+                            color: OrbColors.primary,
+                          ),
                         ),
-                      ),
-                      const SizedBox(height: OrbSpacing.xs),
-                      Text(subtitle, style: text.bodySmall),
-                    ],
+                        const SizedBox(height: OrbSpacing.xs),
+                        Text(subtitle, style: text.bodySmall),
+                      ],
+                    ),
                   ),
-                ),
-                const Icon(
-                  Icons.chevron_right_rounded,
-                  color: OrbColors.primary,
-                ),
-              ],
+                  const Icon(
+                    Icons.chevron_right_rounded,
+                    color: OrbColors.primary,
+                  ),
+                ],
+              ),
             ),
           ),
         ),
@@ -449,45 +453,49 @@ class _SuggestionRow extends StatelessWidget {
       repeat,
       HabitSetupCopy.timeName[suggestion.time]!,
     );
-    return InkWell(
-      key: ValueKey('habit-suggestion-${suggestion.id}'),
-      onTap: onTap,
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: OrbSizes.touchTarget),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(
-            horizontal: OrbSpacing.lg,
-            vertical: OrbSpacing.md,
-          ),
-          child: Row(
-            children: [
-              Container(
-                padding: const EdgeInsets.all(OrbSpacing.sm),
-                decoration: const BoxDecoration(
-                  color: OrbColors.mist,
-                  shape: BoxShape.circle,
+    return Semantics(
+      button: true,
+      onTapHint: HabitSetupCopy.setUpSuggestionHint,
+      child: InkWell(
+        key: ValueKey('habit-suggestion-${suggestion.id}'),
+        onTap: onTap,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: OrbSizes.touchTarget),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: OrbSpacing.lg,
+              vertical: OrbSpacing.md,
+            ),
+            child: Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(OrbSpacing.sm),
+                  decoration: const BoxDecoration(
+                    color: OrbColors.mist,
+                    shape: BoxShape.circle,
+                  ),
+                  child: Icon(
+                    habitIconData(suggestion.icon),
+                    color: OrbColors.primary,
+                    size: OrbSizes.rowIcon,
+                    applyTextScaling: true,
+                  ),
                 ),
-                child: Icon(
-                  habitIconData(suggestion.icon),
-                  color: OrbColors.primary,
-                  size: OrbSizes.rowIcon,
-                  applyTextScaling: true,
+                const SizedBox(width: OrbSpacing.md),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(suggestion.title, style: text.bodyLarge),
+                      const SizedBox(height: OrbSpacing.xs),
+                      Text(details, style: text.bodySmall),
+                    ],
+                  ),
                 ),
-              ),
-              const SizedBox(width: OrbSpacing.md),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(suggestion.title, style: text.bodyLarge),
-                    const SizedBox(height: OrbSpacing.xs),
-                    Text(details, style: text.bodySmall),
-                  ],
-                ),
-              ),
-              const SizedBox(width: OrbSpacing.sm),
-              const Icon(Icons.add_rounded, color: OrbColors.primary),
-            ],
+                const SizedBox(width: OrbSpacing.sm),
+                const Icon(Icons.add_rounded, color: OrbColors.primary),
+              ],
+            ),
           ),
         ),
       ),
