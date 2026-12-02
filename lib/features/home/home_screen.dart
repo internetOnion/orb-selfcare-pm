@@ -11,16 +11,11 @@ import '../../data/profile/profile.dart';
 import '../../data/profile/profile_repository.dart';
 import '../../shared/copy.dart';
 import '../../shared/pig_pose.dart';
+import '../check_in/check_in_routes.dart';
 import '../check_in/mood_level.dart';
 import '../habits/home_habits_section.dart';
 import '../onboarding/onboarding_draft.dart';
 import '../onboarding/onboarding_routes.dart';
-
-/// The route of the daily check-in.
-const checkInPath = '/check-in';
-
-/// The custom Check in icon: a smiling face in a speech bubble.
-const checkInIcon = 'assets/svg/icons/check_in.svg';
 
 /// The Home tab: where the pig lives.
 ///
@@ -57,7 +52,7 @@ class HomeScreen extends ConsumerWidget {
     final profile = ref.watch(profileProvider).value ?? Profile.empty;
     final today = ref.watch(todayCheckInProvider).value;
     final pose = PigPose.forLevel(today?.level);
-    void openCheckIn() => context.push(checkInPath);
+    void openCheckIn() => context.push(CheckInRoutes.path);
 
     return Scaffold(
       body: SafeArea(
@@ -142,7 +137,7 @@ class _Header extends StatelessWidget {
     final text = Theme.of(context).textTheme;
     // Icon only: the tooltip gives screen readers and long-press the label.
     final icon = SvgPicture.asset(
-      checkInIcon,
+      CheckInRoutes.icon,
       width: 28,
       height: 28,
       excludeFromSemantics: true,
