@@ -140,7 +140,11 @@ abstract final class OrbSizes {
   /// The round marker for each Stop on the line.
   static const double routeMarker = 24;
 
-  /// The check or pin inside a [routeMarker].
+  /// The small solid dot for a Stop not reached yet, centred where a
+  /// [routeMarker] would be.
+  static const double routeDot = 10;
+
+  /// The check, pin or flag inside a [routeMarker].
   static const double routeMarkerIcon = 14;
 
   /// A reached Stop's small photo.

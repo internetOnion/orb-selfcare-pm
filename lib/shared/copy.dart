@@ -343,6 +343,10 @@ abstract final class JourneyCopy {
   static const youAreHere = 'You are here';
   static const visited = 'Visited';
 
+  /// Shown in place of the route if the Journey can't be read.
+  static const loadError =
+      "The Journey couldn't load just now. Please try again in a moment.";
+
   /// The bottom card while the Companion collects Energy, for example
   /// "Next: Royal Palace, 15 Energy to go".
   static String nextWithEnergy(String stop, int energyToGo) =>

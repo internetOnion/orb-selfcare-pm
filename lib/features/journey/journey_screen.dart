@@ -26,14 +26,17 @@ class JourneyScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final state = ref.watch(journeyProvider).value;
+    final journey = ref.watch(journeyProvider);
+    final state = journey.value;
     final route = ref.watch(journeyRouteProvider).value;
 
     return Scaffold(
       appBar: AppBar(title: const Text(JourneyCopy.pageTitle)),
       body: SafeArea(
-        child: state == null || route == null
-            ? const SizedBox.shrink()
+        child: journey.hasError
+            ? const _LoadError()
+            : state == null || route == null
+            ? const Center(child: CircularProgressIndicator())
             : CustomScrollView(
                 key: const ValueKey('journey-route'),
                 // Only the Stops count as the list's items for TalkBack.
@@ -208,9 +211,9 @@ class _Line extends StatelessWidget {
   }
 }
 
-/// The round marker on the line. Each status has its own shape as well as
-/// its own colour: a check once visited, a pin where the Companion is, an
-/// outlined ring for the next Stop and a plain dot for the rest.
+/// The marker on the line. Each status has its own shape as well as its
+/// own colour: a check once visited, a pin where the Companion is, a flag
+/// in a ring for the next Stop and a small solid dot for the rest.
 class _Marker extends StatelessWidget {
   const _Marker({required this.status});
 
@@ -218,19 +221,37 @@ class _Marker extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final (fill, border, icon) = switch (status) {
+    if (status == RouteStopStatus.ahead) {
+      return SizedBox.square(
+        dimension: OrbSizes.routeMarker,
+        child: Center(
+          child: Container(
+            width: OrbSizes.routeDot,
+            height: OrbSizes.routeDot,
+            decoration: const BoxDecoration(
+              color: OrbColors.textMuted,
+              shape: BoxShape.circle,
+            ),
+          ),
+        ),
+      );
+    }
+    final (fill, icon, iconColor) = switch (status) {
       RouteStopStatus.visited => (
         OrbColors.primary,
-        OrbColors.primary,
         Icons.check_rounded,
+        OrbColors.surface,
       ),
       RouteStopStatus.current => (
         OrbColors.primary,
-        OrbColors.primary,
         Icons.place_rounded,
+        OrbColors.surface,
       ),
-      RouteStopStatus.next => (OrbColors.surface, OrbColors.primary, null),
-      RouteStopStatus.ahead => (OrbColors.surface, OrbColors.soft, null),
+      RouteStopStatus.next || RouteStopStatus.ahead => (
+        OrbColors.surface,
+        Icons.flag_outlined,
+        OrbColors.primary,
+      ),
     };
     return Container(
       width: OrbSizes.routeMarker,
@@ -238,15 +259,9 @@ class _Marker extends StatelessWidget {
       decoration: BoxDecoration(
         color: fill,
         shape: BoxShape.circle,
-        border: Border.all(color: border, width: OrbSizes.routeLine),
+        border: Border.all(color: OrbColors.primary, width: OrbSizes.routeLine),
       ),
-      child: icon == null
-          ? null
-          : Icon(
-              icon,
-              size: OrbSizes.routeMarkerIcon,
-              color: OrbColors.surface,
-            ),
+      child: Icon(icon, size: OrbSizes.routeMarkerIcon, color: iconColor),
     );
   }
 }
@@ -360,6 +375,26 @@ class _NextCard extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// A gentle line in place of the route if the Journey can't be read.
+class _LoadError extends StatelessWidget {
+  const _LoadError();
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(OrbSpacing.screen),
+        child: Text(
+          JourneyCopy.loadError,
+          textAlign: TextAlign.center,
+          style: Theme.of(context).textTheme.bodyLarge
+              ?.copyWith(color: OrbColors.textSecondary),
+        ),
       ),
     );
   }
