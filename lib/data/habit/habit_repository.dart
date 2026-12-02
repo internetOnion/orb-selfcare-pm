@@ -142,15 +142,16 @@ class HabitRepository {
     return row == null ? null : _toHabit(row);
   }
 
-  /// Ticks Habit [id] for today. Ticking twice keeps the first tick.
+  /// Ticks Habit [id] for today and returns today's key (yyyy-MM-dd), for
+  /// an Undo to pass to [untick]. Ticking twice keeps the first tick.
   ///
   /// A new tick also adds Habit Energy, in the same transaction, while
   /// today's Habit ticks are under the daily cap. A tick past the cap is
-  /// saved but earns nothing.
+  /// saved but earns nothing until an earlier paid tick is taken back.
   ///
   /// Throws a [StateError] if the Habit is archived, missing or not due
   /// today.
-  Future<void> tick(int id) {
+  Future<String> tick(int id) {
     final now = _now();
     // One transaction, so the Habit can't be archived or edited between
     // the check and the write.
@@ -168,25 +169,39 @@ class HabitRepository {
       final ticked = await (_db.select(
         _db.habitLog,
       )..where((l) => l.habitId.equals(id) & l.day.equals(day))).get();
-      if (ticked.isNotEmpty) return;
+      if (ticked.isNotEmpty) return day;
       await _db
           .into(_db.habitLog)
           .insert(
             HabitLogCompanion.insert(habitId: id, day: day, tickedAt: now),
           );
       await _energy.add(EnergySource.habit, id, at: now);
+      return day;
     });
   }
 
-  /// Removes today's tick from Habit [id], if it has one, and the Energy
-  /// that tick earned, in the same transaction.
-  Future<void> untick(int id) {
-    final today = dayKey(_now());
+  /// Removes Habit [id]'s tick on [day] (yyyy-MM-dd, today if null), if it
+  /// has one, and the Energy that tick earned, in the same transaction.
+  /// That Energy goes to the day's earliest unpaid tick, if any.
+  ///
+  /// An Undo passes the day [tick] returned, so it still acts on its own
+  /// tick after midnight.
+  Future<void> untick(int id, {String? day}) {
+    final tickDay = day ?? dayKey(_now());
     return _db.transaction(() async {
       await (_db.delete(
         _db.habitLog,
-      )..where((l) => l.habitId.equals(id) & l.day.equals(today))).go();
-      await _energy.remove(EnergySource.habit, id, day: today);
+      )..where((l) => l.habitId.equals(id) & l.day.equals(tickDay))).go();
+      final rest = await (_db.select(
+        _db.habitLog,
+      )..where((l) => l.day.equals(tickDay))).get();
+      await _energy.removeHabitTick(
+        id,
+        day: tickDay,
+        ticksOfDay: [
+          for (final r in rest) (habitId: r.habitId, tickedAt: r.tickedAt),
+        ],
+      );
     });
   }
 

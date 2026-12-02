@@ -39,8 +39,7 @@ class EnergyRepository {
   ///
   /// Habit ticks have a daily cap: once [JourneyConfig.habitTicksCountedPerDay]
   /// Habit rows hold Energy that day, another tick adds nothing and returns
-  /// 0. Removing a tick's row frees its place for the next tick; it never
-  /// pays out for a tick that was already saved without Energy.
+  /// 0. Take a tick back with [removeHabitTick], which keeps the cap full.
   Future<int> add(
     EnergySource source,
     int sourceId, {
@@ -85,6 +84,34 @@ class EnergyRepository {
   }) => (_db.delete(
     _db.energyLedger,
   )..where((e) => _matches(e, source, sourceId, day))).go();
+
+  /// Takes back the Energy Habit [habitId]'s tick earned on [day]
+  /// (yyyy-MM-dd), and gives its place under the daily cap to the earliest
+  /// unpaid tick of that day, in one transaction.
+  ///
+  /// [ticksOfDay] are the Habit ticks still saved for [day], without the
+  /// one taken back. So a day's Habit Energy is always
+  /// min(ticks, [JourneyConfig.habitTicksCountedPerDay]) times
+  /// [JourneyConfig.habitTickEnergy], paid to its earliest ticks. A tick
+  /// that earned nothing frees no place, so taking it back changes nothing.
+  Future<void> removeHabitTick(
+    int habitId, {
+    required String day,
+    required Iterable<({int habitId, DateTime tickedAt})> ticksOfDay,
+  }) => _db.transaction(() async {
+    final removed = await (_db.delete(
+      _db.energyLedger,
+    )..where((e) => _matches(e, EnergySource.habit, habitId, day))).go();
+    if (removed == 0) return;
+    final byTime = ticksOfDay.toList()
+      ..sort((a, b) => a.tickedAt.compareTo(b.tickedAt));
+    for (final t in byTime) {
+      // A paid tick adds 0; the first unpaid one fills the freed place.
+      if (await add(EnergySource.habit, t.habitId, at: t.tickedAt) > 0) {
+        return;
+      }
+    }
+  });
 
   /// The Energy total, and every change to it.
   Stream<int> watchTotal() {

@@ -181,7 +181,7 @@ class _TodayHabitsListState extends ConsumerState<TodayHabitsList>
 
   Future<void> _tickHabit(TodayHabit item) async {
     final repo = ref.read(habitRepositoryProvider);
-    await repo.tick(item.habit.id);
+    final day = await repo.tick(item.habit.id);
     if (!mounted) return;
     final messenger = ScaffoldMessenger.maybeOf(context);
     messenger?.hideCurrentSnackBar();
@@ -192,7 +192,8 @@ class _TodayHabitsListState extends ConsumerState<TodayHabitsList>
         action: SnackBarAction(
           label: HabitsCopy.undo,
           onPressed: () {
-            repo.untick(item.habit.id);
+            // The tick's own day, so an Undo after midnight still works.
+            repo.untick(item.habit.id, day: day);
           },
         ),
       ),

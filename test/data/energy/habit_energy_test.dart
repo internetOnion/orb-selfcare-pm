@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
@@ -56,6 +58,14 @@ void main() {
         container,
       ).add(title: 'Habit $i', time: HabitTime.morning, repeatDays: everyDay),
   ];
+
+  /// Ticks [ids] in order, a minute apart, so their tick times differ.
+  Future<void> tickInOrder(ProviderContainer container, List<int> ids) async {
+    for (final id in ids) {
+      now = now.add(const Duration(minutes: 1));
+      await habits(container).tick(id);
+    }
+  }
 
   setUp(() => now = DateTime(2026, 11, 18, 9, 30));
 
@@ -131,41 +141,97 @@ void main() {
     expect(await total(container), tick);
   });
 
-  test('unticking a tick that earned nothing takes nothing back', () async {
+  test('unticking a capped tick changes nothing', () async {
     final container = containerWith();
     final ids = await addHabits(container, 6);
-    for (final id in ids) {
-      await habits(container).tick(id);
-    }
+    await tickInOrder(container, ids);
 
     await habits(container).untick(ids.last);
 
+    expect(await tickedToday(container), 5);
+    expect(await total(container), 5 * tick);
+  });
+
+  test('unticking a paid tick pays the earliest unpaid one', () async {
+    final container = containerWith();
+    final [a, b, c, d, e, f] = await addHabits(container, 6);
+    await tickInOrder(container, [a, b, c, d, e, f]);
+
+    await habits(container).untick(b);
+    expect(await total(container), 5 * tick);
+
+    // F is paid now: unticking it takes its Energy back.
+    await habits(container).untick(f);
+    expect(await total(container), 4 * tick);
+  });
+
+  test('two paid unticks pay the two earliest unpaid ticks', () async {
+    final container = containerWith();
+    final [a, b, c, d, e, f, g] = await addHabits(container, 7);
+    await tickInOrder(container, [a, b, c, d, e, f, g]);
+
+    await habits(container).untick(a);
+    await habits(container).untick(b);
+    expect(await total(container), 5 * tick);
+
+    // F and G are both paid now.
+    await habits(container).untick(f);
+    expect(await total(container), 4 * tick);
+    await habits(container).untick(g);
+    expect(await total(container), 3 * tick);
+  });
+
+  test('the earliest unpaid tick is paid first, by tick time', () async {
+    final container = containerWith();
+    final [a, b, c, d, e, f, g] = await addHabits(container, 7);
+    // G is ticked before F, so G is the earlier unpaid tick.
+    await tickInOrder(container, [a, b, c, d, e, g, f]);
+
+    await habits(container).untick(a);
+    expect(await total(container), 5 * tick);
+
+    // Unticking F (still unpaid) changes nothing; G was paid.
+    await habits(container).untick(f);
     expect(await total(container), 5 * tick);
   });
 
   test(
-    'after an untick, a capped tick stays unpaid but the next tick earns',
+    'Habit Energy for a day is always min(ticked, 5) × 5, never above 25',
     () async {
       final container = containerWith();
-      final ids = await addHabits(container, 7);
-      for (final id in ids.take(6)) {
-        await habits(container).tick(id);
+      final ids = await addHabits(container, 8);
+      final random = Random(34);
+      for (var step = 0; step < 200; step++) {
+        now = now.add(const Duration(seconds: 1));
+        final id = ids[random.nextInt(ids.length)];
+        if (random.nextBool()) {
+          await habits(container).tick(id);
+        } else {
+          await habits(container).untick(id);
+        }
+        final ticked = await tickedToday(container);
+        final energy = await total(container);
+        expect(energy, min(ticked, 5) * tick, reason: 'step $step');
+        expect(energy, lessThanOrEqualTo(5 * tick));
       }
-
-      await habits(container).untick(ids.first);
-      expect(await total(container), 4 * tick);
-
-      // Tapping the 6th again changes nothing: it is already ticked.
-      await habits(container).tick(ids[5]);
-      expect(await total(container), 4 * tick);
-
-      // A new tick fills the free place, and the cap holds again.
-      await habits(container).tick(ids[6]);
-      expect(await total(container), 5 * tick);
-      await habits(container).tick(ids.first);
-      expect(await total(container), 5 * tick);
     },
   );
+
+  test('Undo after midnight unticks the day of its tick', () async {
+    final container = containerWith();
+    final [walk] = await addHabits(container, 1);
+    now = DateTime(2026, 11, 18, 23, 59, 58);
+    final day = await habits(container).tick(walk);
+    expect(await total(container), tick);
+
+    now = DateTime(2026, 11, 19, 0, 0, 1);
+    await habits(container).untick(walk, day: day);
+
+    expect(await total(container), 0);
+    now = DateTime(2026, 11, 18, 23, 59, 59);
+    container.invalidate(todayHabitsProvider);
+    expect(await tickedToday(container), 0);
+  });
 
   test('unticking and ticking again earns once', () async {
     final container = containerWith();
