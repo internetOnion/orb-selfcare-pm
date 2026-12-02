@@ -4,9 +4,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../app/theme/tokens.dart';
 import '../../data/habit/habit_repository.dart';
 import '../../shared/copy.dart';
+import '../../shared/pig_face.dart';
 
-/// The "3 Habits left today" card on Home (PMG6-84).
+/// The "3 Habits left today" card on Home (PMG6-84), cute version.
 ///
+/// - Pig D's face reacts to progress: curious when nothing is ticked,
+///   joyful when some are, cheering (with sparkles) when all are.
 /// - Shows "N Habits left today", or "All done for today" when every due
 ///   Habit is ticked.
 /// - Tapping it calls [onTap] (Home uses it to jump to the Habits card).
@@ -24,17 +27,22 @@ class HabitsLeftCard extends ConsumerWidget {
     if (!hasAnyHabit || due.isEmpty) return const SizedBox.shrink();
 
     final left = due.where((h) => !h.ticked).length;
+    final pose = pigPoseForProgress(done: due.length - left, total: due.length);
     final label = left == 0
         ? HabitsCopy.allDoneToday
         : HabitsCopy.leftToday(left);
     final text = Theme.of(context).textTheme;
+    final tint = Color.alphaBlend(
+      pigFaceTint(pose).withAlpha(70),
+      OrbColors.surface,
+    );
 
     return Padding(
       padding: const EdgeInsets.only(top: OrbSpacing.lg),
       child: Material(
-        color: OrbColors.surface,
+        color: tint,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(OrbRadii.lg),
+          borderRadius: BorderRadius.circular(OrbRadii.lg + 8),
           side: const BorderSide(color: OrbColors.border),
         ),
         clipBehavior: Clip.antiAlias,
@@ -46,20 +54,15 @@ class HabitsLeftCard extends ConsumerWidget {
             key: const ValueKey('home-habits-left-card'),
             onTap: onTap,
             child: ConstrainedBox(
-              constraints: const BoxConstraints(minHeight: 56),
+              constraints: const BoxConstraints(minHeight: 64),
               child: Padding(
                 padding: const EdgeInsets.symmetric(
-                  horizontal: OrbSpacing.lg,
-                  vertical: OrbSpacing.md,
+                  horizontal: OrbSpacing.md,
+                  vertical: OrbSpacing.sm,
                 ),
                 child: Row(
                   children: [
-                    Icon(
-                      left == 0
-                          ? Icons.check_circle_outline_rounded
-                          : Icons.checklist_rounded,
-                      color: OrbColors.primary,
-                    ),
+                    PigFace(pose: pose, size: 44),
                     const SizedBox(width: OrbSpacing.md),
                     Expanded(
                       child: Text(
@@ -69,9 +72,26 @@ class HabitsLeftCard extends ConsumerWidget {
                         ),
                       ),
                     ),
-                    const Icon(
-                      Icons.chevron_right_rounded,
-                      color: OrbColors.textMuted,
+                    if (left == 0) ...[
+                      const Icon(
+                        Icons.auto_awesome_rounded,
+                        size: 22,
+                        color: OrbColors.primary,
+                      ),
+                      const SizedBox(width: OrbSpacing.sm),
+                    ],
+                    Container(
+                      width: 32,
+                      height: 32,
+                      decoration: const BoxDecoration(
+                        color: OrbColors.surface,
+                        shape: BoxShape.circle,
+                      ),
+                      child: const Icon(
+                        Icons.chevron_right_rounded,
+                        size: 20,
+                        color: OrbColors.ink,
+                      ),
                     ),
                   ],
                 ),

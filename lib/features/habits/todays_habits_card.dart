@@ -1,11 +1,15 @@
+import 'dart:math' as math;
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:orb_pm/shared/pig_pose.dart';
 
 import '../../app/theme/tokens.dart';
 import '../../data/check_in/check_in_repository.dart' show clockProvider;
 import '../../data/habit/habit_repository.dart';
 import '../../shared/copy.dart';
+import '../../shared/pig_face.dart';
 import 'habit_routes.dart';
 import 'habit_row_actions.dart';
 
@@ -14,9 +18,6 @@ import 'habit_row_actions.dart';
 /// - Morning: 00:00–11:59
 /// - Afternoon: 12:00–16:59
 /// - Evening: 17:00–23:59
-///
-/// [HabitTime.anytime] is never the current part of the day, so it starts
-/// collapsed and opens on tap.
 HabitTime currentHabitTime(DateTime moment) {
   final hour = moment.toLocal().hour;
   if (hour < 12) return HabitTime.morning;
@@ -24,18 +25,32 @@ HabitTime currentHabitTime(DateTime moment) {
   return HabitTime.evening;
 }
 
-/// The "Today's Habits" card on Home (PMG6-78, PMG6-81), based on the Figma
-/// Home design (`1073:7743`).
+Color _timeColor(HabitTime time) => switch (time) {
+  HabitTime.morning => Mood.excited.color,
+  HabitTime.afternoon => Mood.peaceful.color,
+  HabitTime.evening => Mood.sleepy.color,
+  HabitTime.anytime => OrbColors.mist,
+};
+
+IconData _timeIcon(HabitTime time) => switch (time) {
+  HabitTime.morning => Icons.wb_sunny_outlined,
+  HabitTime.afternoon => Icons.light_mode_outlined,
+  HabitTime.evening => Icons.nights_stay_outlined,
+  HabitTime.anytime => Icons.spa_outlined,
+};
+
+/// The "Today's Habits" card on Home, cute version.
 ///
-/// - Shows only Habits due today, grouped into Morning, Afternoon, Evening
-///   and Anytime. The current part of the day starts open; others start
-///   collapsed and open on tap.
-/// - Displays a quiet "2 of 5" count next to the heading, plus an Add button.
-/// - Tapping or swiping right on an unticked Habit ticks it, moves it into a
-///   collapsed Done group, and shows a 4-second "Nice, done" snackbar with
-///   Undo. There is no swipe left (no Skip or Move).
+/// Same public API as the original, so it is a drop-in replacement.
+///
+/// - Header: progress ring around Pig D's face (curious, joyful or
+///   cheering depending on progress), title, "2 of 5" count, round Add button.
+/// - A chip row switches between Morning, Afternoon, Evening and Anytime.
+///   The current part of the day is selected first. Each chip shows how many
+///   Habits are still unticked.
+/// - Habits are soft cards tinted with their time-of-day colour. Tap or swipe
+///   right to tick. Ticked Habits move into a collapsed Done group.
 /// - Tapping a Habit in Done unticks it for today only.
-/// - Every row has at least a 48dp touch target and a TalkBack label.
 class TodaysHabitsCard extends ConsumerStatefulWidget {
   const TodaysHabitsCard({
     super.key,
@@ -44,15 +59,8 @@ class TodaysHabitsCard extends ConsumerStatefulWidget {
     this.onHabitLongPress,
   });
 
-  /// Called when the user taps the Add button in the card header.
-  /// Defaults to opening [HabitRoutes.openAdd].
   final VoidCallback? onAdd;
-
-  /// Optional callback invoked after a Habit row is ticked or unticked.
   final ValueChanged<TodayHabit>? onHabitTap;
-
-  /// Optional override for long-pressing a Habit row.
-  /// Defaults to opening [showHabitRowMenu] with Edit and Delete actions.
   final ValueChanged<TodayHabit>? onHabitLongPress;
 
   @override
@@ -60,26 +68,13 @@ class TodaysHabitsCard extends ConsumerStatefulWidget {
 }
 
 class _TodaysHabitsCardState extends ConsumerState<TodaysHabitsCard> {
-  late Set<HabitTime> _expandedTimes;
+  late HabitTime _selected;
   bool _doneExpanded = false;
 
   @override
   void initState() {
     super.initState();
-    final now = ref.read(clockProvider)();
-    _expandedTimes = {currentHabitTime(now)};
-  }
-
-  void _toggleTime(HabitTime time) {
-    setState(() {
-      if (!_expandedTimes.remove(time)) {
-        _expandedTimes.add(time);
-      }
-    });
-  }
-
-  void _toggleDone() {
-    setState(() => _doneExpanded = !_doneExpanded);
+    _selected = currentHabitTime(ref.read(clockProvider)());
   }
 
   Future<void> _seedExampleHabit() async {
@@ -162,11 +157,11 @@ class _TodaysHabitsCardState extends ConsumerState<TodaysHabitsCard> {
     final habits = ref.watch(todayHabitsProvider).value ?? const <TodayHabit>[];
     final hasAnyHabit =
         (ref.watch(activeHabitsProvider).value ?? const <Habit>[]).isNotEmpty;
+
     final untickedByTime = <HabitTime, List<TodayHabit>>{
       for (final time in HabitTime.values) time: [],
     };
     final doneHabits = <TodayHabit>[];
-
     for (final item in habits) {
       if (item.ticked) {
         doneHabits.add(item);
@@ -175,66 +170,98 @@ class _TodaysHabitsCardState extends ConsumerState<TodaysHabitsCard> {
       }
     }
 
+    final onAdd = widget.onAdd ?? () => HabitRoutes.openAdd(context);
+    final selectedItems = untickedByTime[_selected]!;
+
     return Material(
       key: const ValueKey('home-habits-card'),
       color: OrbColors.surface,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(OrbRadii.lg),
+        borderRadius: BorderRadius.circular(OrbRadii.lg + 8),
         side: const BorderSide(color: OrbColors.border, width: 1.5),
       ),
       clipBehavior: Clip.antiAlias,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(
-          OrbSpacing.lg,
-          OrbSpacing.md,
-          OrbSpacing.lg,
-          OrbSpacing.sm,
-        ),
+        padding: const EdgeInsets.all(OrbSpacing.lg),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            _CardHeader(
+            _Header(
               doneCount: doneHabits.length,
               totalCount: habits.length,
-              onAdd: widget.onAdd ?? () => HabitRoutes.openAdd(context),
+              onAdd: onAdd,
             ),
             if (habits.isEmpty) ...[
-              const SizedBox(height: OrbSpacing.xs),
+              const SizedBox(height: OrbSpacing.sm),
               _EmptyHabitsBody(
                 hasAnyHabit: hasAnyHabit,
-                onAdd: widget.onAdd ?? () => HabitRoutes.openAdd(context),
+                onAdd: onAdd,
                 onSeedExample: kDebugMode ? _seedExampleHabit : null,
               ),
             ] else ...[
+              const SizedBox(height: OrbSpacing.md),
+              SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(
+                  children: [
+                    for (final time in HabitTime.values)
+                      Padding(
+                        padding: const EdgeInsets.only(right: OrbSpacing.sm),
+                        child: _TimeChip(
+                          key: ValueKey('habits-group-header-${time.name}'),
+                          time: time,
+                          count: untickedByTime[time]!.length,
+                          selected: time == _selected,
+                          onTap: () => setState(() => _selected = time),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: OrbSpacing.sm),
               if (doneHabits.length == habits.length)
                 const _KindLine(
                   key: ValueKey('habits-all-done'),
                   text: HabitsCopy.allDoneToday,
                 ),
-              for (final time in HabitTime.values)
-                if (untickedByTime[time]!.isNotEmpty)
-                  _HabitGroupSection(
-                    key: ValueKey('habits-group-${time.name}'),
-                    headerKey: ValueKey('habits-group-header-${time.name}'),
-                    title: HabitsCopy.timeName[time]!,
-                    items: untickedByTime[time]!,
-                    expanded: _expandedTimes.contains(time),
-                    onToggle: () => _toggleTime(time),
-                    onHabitTap: _tickHabit,
-                    onHabitSwipeRight: _tickHabit,
-                    onHabitLongPress: _handleLongPress,
-                  ),
-              if (doneHabits.isNotEmpty)
-                _HabitGroupSection(
-                  key: const ValueKey('habits-group-done'),
-                  headerKey: const ValueKey('habits-group-header-done'),
-                  title: HabitsCopy.doneGroup,
-                  items: doneHabits,
-                  expanded: _doneExpanded,
-                  onToggle: _toggleDone,
-                  onHabitTap: _untickHabit,
-                  onHabitLongPress: _handleLongPress,
+              AnimatedSize(
+                duration: const Duration(milliseconds: 220),
+                curve: Curves.easeOutCubic,
+                alignment: Alignment.topCenter,
+                child: Column(
+                  key: ValueKey('habits-group-${_selected.name}'),
+                  children: [
+                    if (selectedItems.isEmpty && doneHabits.length != habits.length)
+                      const _KindLine(
+                        key: ValueKey('habits-nothing-here'),
+                        text: HabitsCopy.nothingDue,
+                      ),
+                    for (final item in selectedItems)
+                      _HabitCard(
+                        item: item,
+                        onTap: _tickHabit,
+                        onLongPress: _handleLongPress,
+                        onSwipeRight: _tickHabit,
+                      ),
+                  ],
                 ),
+              ),
+              if (doneHabits.isNotEmpty) ...[
+                _DoneToggle(
+                  key: const ValueKey('habits-group-header-done'),
+                  count: doneHabits.length,
+                  expanded: _doneExpanded,
+                  onToggle: () =>
+                      setState(() => _doneExpanded = !_doneExpanded),
+                ),
+                if (_doneExpanded)
+                  for (final item in doneHabits)
+                    _HabitCard(
+                      item: item,
+                      onTap: _untickHabit,
+                      onLongPress: _handleLongPress,
+                    ),
+              ],
             ],
           ],
         ),
@@ -243,9 +270,9 @@ class _TodaysHabitsCardState extends ConsumerState<TodaysHabitsCard> {
   }
 }
 
-/// "Today's Habits", quiet "2 of 5" count, and the "+ Add" button.
-class _CardHeader extends StatelessWidget {
-  const _CardHeader({
+/// Progress ring, title, quiet count and a round Add button.
+class _Header extends StatelessWidget {
+  const _Header({
     required this.doneCount,
     required this.totalCount,
     required this.onAdd,
@@ -258,24 +285,34 @@ class _CardHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
+    final progress = totalCount == 0 ? 0.0 : doneCount / totalCount;
+    final pose = pigPoseForProgress(done: doneCount, total: totalCount);
     return Row(
       children: [
+        _ProgressRing(progress: progress, pose: pose),
+        const SizedBox(width: OrbSpacing.md),
         Expanded(
-          child: Semantics(
-            header: true,
-            child: Text(
-              HabitsCopy.title,
-              style: text.titleLarge?.copyWith(color: OrbColors.ink),
-            ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Semantics(
+                header: true,
+                child: Text(
+                  HabitsCopy.title,
+                  style: text.titleLarge?.copyWith(color: OrbColors.ink),
+                ),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                HabitsCopy.progress(doneCount, totalCount),
+                key: const ValueKey('habits-count'),
+                style: text.bodyMedium?.copyWith(
+                  color: OrbColors.textSecondary,
+                ),
+              ),
+            ],
           ),
         ),
-        const SizedBox(width: OrbSpacing.sm),
-        Text(
-          HabitsCopy.progress(doneCount, totalCount),
-          key: const ValueKey('habits-count'),
-          style: text.titleSmall?.copyWith(color: OrbColors.textSecondary),
-        ),
-        const SizedBox(width: OrbSpacing.sm),
         Semantics(
           button: true,
           label: HabitsCopy.addTooltip,
@@ -283,36 +320,22 @@ class _CardHeader extends StatelessWidget {
           child: InkWell(
             key: const ValueKey('habits-add-button'),
             onTap: onAdd,
-            borderRadius: BorderRadius.circular(OrbRadii.pill),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(minHeight: 48, minWidth: 48),
-              child: Padding(
-                padding: const EdgeInsets.only(left: OrbSpacing.xs),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Container(
-                      width: 32,
-                      height: 32,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        border: Border.all(
-                          color: OrbColors.soft,
-                          width: 1.25,
-                        ),
-                      ),
-                      child: const Icon(
-                        Icons.add_rounded,
-                        size: 18,
-                        color: OrbColors.ink,
-                      ),
-                    ),
-                    const SizedBox(width: 6),
-                    Text(
-                      HabitsCopy.add,
-                      style: text.titleSmall?.copyWith(color: OrbColors.ink),
-                    ),
-                  ],
+            customBorder: const CircleBorder(),
+            child: SizedBox(
+              width: 48,
+              height: 48,
+              child: Center(
+                child: Container(
+                  width: 40,
+                  height: 40,
+                  decoration: BoxDecoration(
+                    color: Mood.excited.color,
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(
+                    Icons.add_rounded,
+                    color: OrbColors.ink,
+                  ),
                 ),
               ),
             ),
@@ -323,93 +346,154 @@ class _CardHeader extends StatelessWidget {
   }
 }
 
-/// A collapsible section inside the Today's Habits card: header + Habit rows.
-class _HabitGroupSection extends StatelessWidget {
-  const _HabitGroupSection({
-    super.key,
-    required this.headerKey,
-    required this.title,
-    required this.items,
-    required this.expanded,
-    required this.onToggle,
-    required this.onHabitTap,
-    required this.onHabitLongPress,
-    this.onHabitSwipeRight,
+/// A ring that animates to the new progress whenever a Habit is ticked.
+class _ProgressRing extends StatelessWidget {
+  const _ProgressRing({required this.progress, required this.pose});
+
+  final double progress;
+  final PigPose pose;
+
+  @override
+  Widget build(BuildContext context) {
+    return ExcludeSemantics(
+      child: TweenAnimationBuilder<double>(
+        tween: Tween<double>(begin: 0, end: progress),
+        duration: const Duration(milliseconds: 450),
+        curve: Curves.easeOutCubic,
+        builder: (context, value, _) => SizedBox(
+          width: 64,
+          height: 64,
+          child: CustomPaint(
+            painter: _RingPainter(
+              progress: value,
+              track: OrbColors.mist,
+              color: OrbColors.primary,
+            ),
+            child: Center(child: PigFace(pose: pose, size: 40)),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _RingPainter extends CustomPainter {
+  _RingPainter({
+    required this.progress,
+    required this.track,
+    required this.color,
   });
 
-  final Key headerKey;
-  final String title;
-  final List<TodayHabit> items;
-  final bool expanded;
-  final VoidCallback onToggle;
-  final Future<void> Function(TodayHabit) onHabitTap;
-  final Future<void> Function(TodayHabit) onHabitLongPress;
-  final Future<void> Function(TodayHabit)? onHabitSwipeRight;
+  final double progress;
+  final Color track;
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    const stroke = 6.0;
+    final center = size.center(Offset.zero);
+    final radius = (size.shortestSide - stroke) / 2;
+    final paint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = stroke
+      ..strokeCap = StrokeCap.round;
+
+    canvas.drawCircle(center, radius, paint..color = track);
+    if (progress > 0) {
+      canvas.drawArc(
+        Rect.fromCircle(center: center, radius: radius),
+        -math.pi / 2,
+        2 * math.pi * progress,
+        false,
+        paint..color = color,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_RingPainter old) =>
+      old.progress != progress || old.track != track || old.color != color;
+}
+
+/// A pill that picks which part of the day to show.
+class _TimeChip extends StatelessWidget {
+  const _TimeChip({
+    super.key,
+    required this.time,
+    required this.count,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final HabitTime time;
+  final int count;
+  final bool selected;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Semantics(
-          button: true,
-          expanded: expanded,
-          child: InkWell(
-            key: headerKey,
-            onTap: onToggle,
-            borderRadius: BorderRadius.circular(OrbRadii.sm),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(minHeight: 48),
+    final label = HabitsCopy.timeName[time]!;
+    final fill = selected ? _timeColor(time) : OrbColors.mist;
+    final fg = selected ? OrbColors.ink : OrbColors.textSecondary;
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: count > 0 ? '$label, $count' : label,
+      excludeSemantics: true,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(OrbRadii.pill),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 48),
+          child: Center(
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 200),
+              curve: Curves.easeOut,
+              padding: const EdgeInsets.symmetric(
+                horizontal: OrbSpacing.md,
+                vertical: OrbSpacing.sm,
+              ),
+              decoration: BoxDecoration(
+                color: fill,
+                borderRadius: BorderRadius.circular(OrbRadii.pill),
+              ),
               child: Row(
+                mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text(
-                    title,
-                    style: text.titleSmall?.copyWith(
-                      color: OrbColors.textSecondary,
-                    ),
-                  ),
+                  Icon(_timeIcon(time), size: 18, color: fg),
                   const SizedBox(width: 6),
                   Text(
-                    '${items.length}',
-                    style: text.titleSmall?.copyWith(
-                      color: OrbColors.textSecondary,
+                    label,
+                    style: text.titleSmall?.copyWith(color: fg),
+                  ),
+                  if (count > 0) ...[
+                    const SizedBox(width: 6),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 6),
+                      decoration: BoxDecoration(
+                        color: OrbColors.surface,
+                        borderRadius: BorderRadius.circular(OrbRadii.pill),
+                      ),
+                      child: Text(
+                        '$count',
+                        style: text.labelSmall?.copyWith(color: OrbColors.ink),
+                      ),
                     ),
-                  ),
-                  const Spacer(),
-                  Icon(
-                    expanded
-                        ? Icons.keyboard_arrow_down_rounded
-                        : Icons.chevron_right_rounded,
-                    size: 20,
-                    color: OrbColors.textSecondary,
-                  ),
+                  ],
                 ],
               ),
             ),
           ),
         ),
-        if (expanded)
-          for (final item in items)
-            _HabitRow(
-              item: item,
-              onTap: onHabitTap,
-              onLongPress: onHabitLongPress,
-              onSwipeRight: onHabitSwipeRight,
-            ),
-      ],
+      ),
     );
   }
 }
 
-/// A single Habit row matching Figma's Habit / Item (`1198:13039`):
-/// 44dp circular icon tile on the left, Habit title, and a 48dp rounded-square
-/// checkbox on the right.
-///
-/// Every row has at least a 48dp touch target and a TalkBack label. Unticked
-/// rows also support swiping right to tick; there is no swipe left.
-class _HabitRow extends StatelessWidget {
-  const _HabitRow({
+/// A soft, tinted card for one Habit. Unticked cards also swipe right to tick.
+class _HabitCard extends StatelessWidget {
+  const _HabitCard({
     required this.item,
     required this.onTap,
     required this.onLongPress,
@@ -425,100 +509,105 @@ class _HabitRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
     final ticked = item.ticked;
-    final row = Semantics(
+    final tint = _timeColor(item.habit.time);
+    final cardColor = ticked
+        ? OrbColors.mist
+        : Color.alphaBlend(tint.withAlpha(90), OrbColors.surface);
+    final radius = BorderRadius.circular(OrbRadii.lg + 6);
+
+    final card = Semantics(
       button: true,
       label: HabitsCopy.rowSemantics(item.habit.title, ticked: ticked),
       onLongPress: () => onLongPress(item),
       excludeSemantics: true,
-      child: InkWell(
-        key: ValueKey('habit-row-${item.habit.id}'),
-        onTap: () => onTap(item),
-        onLongPress: () => onLongPress(item),
-        borderRadius: BorderRadius.circular(OrbRadii.md),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 48),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 6),
-            child: Row(
-              children: [
-                _HabitTile(time: item.habit.time, ticked: ticked),
-                const SizedBox(width: OrbSpacing.md),
-                Expanded(
-                  child: Text(
-                    item.habit.title,
-                    style: text.bodyLarge?.copyWith(
+      child: Material(
+        color: cardColor,
+        borderRadius: radius,
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          key: ValueKey('habit-row-${item.habit.id}'),
+          onTap: () => onTap(item),
+          onLongPress: () => onLongPress(item),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 60),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(
+                OrbSpacing.sm,
+                OrbSpacing.sm,
+                OrbSpacing.xs,
+                OrbSpacing.sm,
+              ),
+              child: Row(
+                children: [
+                  Container(
+                    width: 44,
+                    height: 44,
+                    decoration: BoxDecoration(
+                      color: ticked ? OrbColors.surface : tint,
+                      shape: BoxShape.circle,
+                    ),
+                    child: Icon(
+                      _timeIcon(item.habit.time),
+                      size: 22,
                       color: ticked ? OrbColors.textSecondary : OrbColors.ink,
-                      decoration: ticked ? TextDecoration.lineThrough : null,
                     ),
                   ),
-                ),
-                _HabitCheckbox(ticked: ticked),
-              ],
+                  const SizedBox(width: OrbSpacing.md),
+                  Expanded(
+                    child: AnimatedDefaultTextStyle(
+                      duration: const Duration(milliseconds: 200),
+                      style: (text.bodyLarge ?? const TextStyle()).copyWith(
+                        color:
+                            ticked ? OrbColors.textSecondary : OrbColors.ink,
+                        decoration: ticked ? TextDecoration.lineThrough : null,
+                      ),
+                      child: Text(item.habit.title),
+                    ),
+                  ),
+                  _CheckCircle(ticked: ticked),
+                ],
+              ),
             ),
           ),
         ),
       ),
     );
 
-    if (ticked || onSwipeRight == null) return row;
+    final padded = Padding(
+      padding: const EdgeInsets.only(bottom: OrbSpacing.sm),
+      child: card,
+    );
+
+    if (ticked || onSwipeRight == null) return padded;
 
     return Dismissible(
       key: ValueKey('habit-dismiss-${item.habit.id}'),
       direction: DismissDirection.startToEnd,
       dismissThresholds: const {DismissDirection.startToEnd: 0.3},
-      background: Container(
-        decoration: BoxDecoration(
-          color: OrbColors.mist,
-          borderRadius: BorderRadius.circular(OrbRadii.md),
+      background: Padding(
+        padding: const EdgeInsets.only(bottom: OrbSpacing.sm),
+        child: Container(
+          decoration: BoxDecoration(
+            color: OrbColors.primary,
+            borderRadius: radius,
+          ),
+          alignment: Alignment.centerLeft,
+          padding: const EdgeInsets.symmetric(horizontal: OrbSpacing.lg),
+          child: const Icon(Icons.check_rounded, color: OrbColors.surface),
         ),
-        alignment: Alignment.centerLeft,
-        padding: const EdgeInsets.symmetric(horizontal: OrbSpacing.lg),
-        child: const Icon(Icons.check_rounded, color: OrbColors.primary),
       ),
       confirmDismiss: (_) async {
         await onSwipeRight!(item);
         return false;
       },
-      child: row,
+      child: padded,
     );
   }
 }
 
-/// The 44×44 circular icon tile on the left of each Habit row.
-class _HabitTile extends StatelessWidget {
-  const _HabitTile({required this.time, required this.ticked});
-
-  final HabitTime time;
-  final bool ticked;
-
-  @override
-  Widget build(BuildContext context) {
-    final (Color fill, IconData icon) = switch (time) {
-      HabitTime.morning => (Mood.excited.color, Icons.wb_sunny_outlined),
-      HabitTime.afternoon => (Mood.peaceful.color, Icons.light_mode_outlined),
-      HabitTime.evening => (Mood.sleepy.color, Icons.nights_stay_outlined),
-      HabitTime.anytime => (OrbColors.mist, Icons.spa_outlined),
-    };
-    return Container(
-      width: 44,
-      height: 44,
-      decoration: BoxDecoration(
-        color: ticked ? OrbColors.mist : fill,
-        shape: BoxShape.circle,
-      ),
-      child: Icon(
-        icon,
-        size: 22,
-        color: ticked ? OrbColors.textSecondary : OrbColors.ink,
-      ),
-    );
-  }
-}
-
-/// The 48×48 touch-target wrapper around the 26×26 rounded-square checkbox,
-/// matching Figma's HabitCheckbox (`1198:12986`).
-class _HabitCheckbox extends StatelessWidget {
-  const _HabitCheckbox({required this.ticked});
+/// A round checkbox that pops when it fills.
+class _CheckCircle extends StatelessWidget {
+  const _CheckCircle({required this.ticked});
 
   final bool ticked;
 
@@ -528,23 +617,86 @@ class _HabitCheckbox extends StatelessWidget {
       width: 48,
       height: 48,
       child: Center(
-        child: Container(
-          width: 26,
-          height: 26,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 220),
+          curve: Curves.easeOutBack,
+          width: 28,
+          height: 28,
           decoration: BoxDecoration(
-            color: ticked ? OrbColors.primary : OrbColors.surface,
-            borderRadius: BorderRadius.circular(10),
-            border: ticked
-                ? null
-                : Border.all(color: OrbColors.ink, width: 1.25),
+            shape: BoxShape.circle,
+            color: ticked ? OrbColors.primary : Colors.transparent,
+            border: Border.all(
+              color: ticked ? OrbColors.primary : OrbColors.ink,
+              width: 1.5,
+            ),
           ),
-          child: ticked
-              ? const Icon(
-                  Icons.check_rounded,
-                  size: 18,
-                  color: OrbColors.surface,
-                )
-              : null,
+          child: AnimatedScale(
+            duration: const Duration(milliseconds: 220),
+            curve: Curves.elasticOut,
+            scale: ticked ? 1 : 0,
+            child: const Icon(
+              Icons.favorite_rounded,
+              size: 16,
+              color: OrbColors.surface,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// "Done 2" row that expands the ticked Habits.
+class _DoneToggle extends StatelessWidget {
+  const _DoneToggle({
+    super.key,
+    required this.count,
+    required this.expanded,
+    required this.onToggle,
+  });
+
+  final int count;
+  final bool expanded;
+  final VoidCallback onToggle;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    return Semantics(
+      button: true,
+      expanded: expanded,
+      child: InkWell(
+        onTap: onToggle,
+        borderRadius: BorderRadius.circular(OrbRadii.sm),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 48),
+          child: Row(
+            children: [
+              Text(
+                HabitsCopy.doneGroup,
+                style: text.titleSmall?.copyWith(
+                  color: OrbColors.textSecondary,
+                ),
+              ),
+              const SizedBox(width: 6),
+              Text(
+                '$count',
+                style: text.titleSmall?.copyWith(
+                  color: OrbColors.textSecondary,
+                ),
+              ),
+              const Spacer(),
+              AnimatedRotation(
+                turns: expanded ? 0.25 : 0,
+                duration: const Duration(milliseconds: 200),
+                child: const Icon(
+                  Icons.chevron_right_rounded,
+                  size: 20,
+                  color: OrbColors.textSecondary,
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -571,9 +723,7 @@ class _KindLine extends StatelessWidget {
   }
 }
 
-/// What the card says when nothing is due today:
-/// - no Habits at all: a kind line and an Add button
-/// - Habits exist, none due today: "Nothing due today"
+/// What the card says when nothing is due today.
 class _EmptyHabitsBody extends StatelessWidget {
   const _EmptyHabitsBody({
     required this.hasAnyHabit,
@@ -594,30 +744,27 @@ class _EmptyHabitsBody extends StatelessWidget {
       );
     }
     final text = Theme.of(context).textTheme;
-    return Padding(
-      padding: const EdgeInsets.only(bottom: OrbSpacing.sm),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            HabitsCopy.startSmall,
-            key: const ValueKey('habits-start-small'),
-            style: text.bodyMedium?.copyWith(color: OrbColors.ink),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          HabitsCopy.startSmall,
+          key: const ValueKey('habits-start-small'),
+          style: text.bodyMedium?.copyWith(color: OrbColors.ink),
+        ),
+        const SizedBox(height: OrbSpacing.sm),
+        FilledButton.icon(
+          key: const ValueKey('habits-empty-add-button'),
+          onPressed: onAdd,
+          icon: const Icon(Icons.add_rounded),
+          label: const Text(HabitsCopy.add),
+        ),
+        if (onSeedExample != null)
+          TextButton(
+            onPressed: onSeedExample,
+            child: const Text('Add example habit (debug)'),
           ),
-          const SizedBox(height: OrbSpacing.sm),
-          FilledButton.icon(
-            key: const ValueKey('habits-empty-add-button'),
-            onPressed: onAdd,
-            icon: const Icon(Icons.add_rounded),
-            label: const Text(HabitsCopy.add),
-          ),
-          if (onSeedExample != null)
-            TextButton(
-              onPressed: onSeedExample,
-              child: const Text('Add example habit (debug)'),
-            ),
-        ],
-      ),
+      ],
     );
   }
 }
