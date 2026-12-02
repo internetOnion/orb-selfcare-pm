@@ -70,6 +70,7 @@ class _Heading extends StatelessWidget {
             child: Padding(
               padding: const EdgeInsets.only(left: OrbSpacing.xs),
               child: Semantics(
+                container: true,
                 header: true,
                 label: showCount
                     ? HabitsCopy.homeHeadingSemantics(

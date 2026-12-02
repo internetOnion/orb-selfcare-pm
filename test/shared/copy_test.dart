@@ -83,5 +83,16 @@ void main() {
         'Habits, 2 of 5 done today',
       );
     });
+
+    test('a Habit group header reads its count and whether it is open', () {
+      expect(
+        HabitsCopy.groupSemantics('Morning', 1, expanded: true),
+        'Morning, 1 Habit, expanded',
+      );
+      expect(
+        HabitsCopy.groupSemantics('Evening', 3, expanded: false),
+        'Evening, 3 Habits, collapsed',
+      );
+    });
   });
 }

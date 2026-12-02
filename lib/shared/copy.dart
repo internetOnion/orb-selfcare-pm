@@ -301,6 +301,16 @@ abstract final class HabitsCopy {
   static String homeHeadingSemantics(int done, int total) =>
       '$title, $done of $total done today';
 
+  /// What TalkBack reads for a Habit group header, with its open or closed
+  /// state in the words, e.g. "Morning, 1 Habit, expanded".
+  static String groupSemantics(
+    String name,
+    int count, {
+    required bool expanded,
+  }) =>
+      '$name, $count ${count == 1 ? 'Habit' : 'Habits'}, '
+      '${expanded ? 'expanded' : 'collapsed'}';
+
   static const timeName = {
     HabitTime.morning: 'Morning',
     HabitTime.afternoon: 'Afternoon',

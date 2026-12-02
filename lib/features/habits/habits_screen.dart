@@ -454,8 +454,18 @@ class _HabitGroupCard extends StatelessWidget {
       child: Column(
         children: [
           Semantics(
+            container: true,
             button: true,
             expanded: expanded,
+            // Flutter's Android bridge drops the expanded flag, so the state
+            // is also in the label.
+            label: HabitsCopy.groupSemantics(
+              title,
+              items.length,
+              expanded: expanded,
+            ),
+            excludeSemantics: true,
+            onTap: onToggle,
             child: InkWell(
               key: headerKey,
               onTap: onToggle,
@@ -541,6 +551,8 @@ class _HabitRow extends StatelessWidget {
             button: true,
             label: HabitsCopy.rowSemantics(item.habit.title, ticked: ticked),
             excludeSemantics: true,
+            onTap: () => onTap(item),
+            onLongPress: () => onOpenMenu(item),
             child: InkWell(
               key: ValueKey('habit-row-${item.habit.id}'),
               onTap: () => onTap(item),
