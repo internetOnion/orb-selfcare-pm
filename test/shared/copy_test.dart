@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:orb_pm/data/exercise/need.dart';
 import 'package:orb_pm/data/profile/profile.dart';
 import 'package:orb_pm/shared/copy.dart';
 
@@ -62,6 +63,40 @@ void main() {
           }
         }
       }
+    });
+  });
+
+  group('NeedCopy.description (#43)', () {
+    test('each Need has its own description', () {
+      final descriptions = {
+        for (final need in Need.values) NeedCopy.description(need),
+      };
+      expect(descriptions, hasLength(Need.values.length));
+      expect(descriptions, everyElement(isNotEmpty));
+    });
+  });
+
+  group('ExerciseIntroCopy (#43)', () {
+    test('TalkBack reads the length in words', () {
+      expect(
+        ExerciseIntroCopy.lengthSemantics(const Duration(minutes: 1)),
+        'About 1 minute',
+      );
+      expect(
+        ExerciseIntroCopy.lengthSemantics(const Duration(minutes: 5)),
+        'About 5 minutes',
+      );
+    });
+
+    test('TalkBack reads whether "Why it helps" is open', () {
+      expect(
+        ExerciseIntroCopy.whyItHelpsSemantics(expanded: true),
+        'Why it helps, expanded',
+      );
+      expect(
+        ExerciseIntroCopy.whyItHelpsSemantics(expanded: false),
+        'Why it helps, collapsed',
+      );
     });
   });
 
