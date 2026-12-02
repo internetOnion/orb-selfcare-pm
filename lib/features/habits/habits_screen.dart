@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -23,6 +25,38 @@ HabitTime currentHabitTime(DateTime moment) {
   if (hour < 17) return HabitTime.afternoon;
   return HabitTime.evening;
 }
+
+/// When the part of the day after [moment]'s starts: 12:00, 17:00 or the
+/// next midnight.
+DateTime _nextHabitTimeStart(DateTime moment) {
+  final local = moment.toLocal();
+  final day = DateTime(local.year, local.month, local.day);
+  for (final hour in const [12, 17]) {
+    final start = day.add(Duration(hours: hour));
+    if (local.isBefore(start)) return start;
+  }
+  return DateTime(local.year, local.month, local.day + 1);
+}
+
+/// The current part of the day, from [clockProvider] (#63).
+///
+/// Moves on by itself at 12:00, 17:00 and midnight, and checks again when
+/// the app comes back to the foreground. Listeners only hear about it when
+/// the part of the day actually changes, so the Habits list can open the new
+/// part of the day without undoing groups the user opened.
+final currentHabitTimeProvider = Provider<HabitTime>((ref) {
+  final now = ref.watch(clockProvider)();
+  final timer = Timer(
+    _nextHabitTimeStart(now).difference(now),
+    ref.invalidateSelf,
+  );
+  final lifecycle = AppLifecycleListener(onResume: ref.invalidateSelf);
+  ref.onDispose(() {
+    timer.cancel();
+    lifecycle.dispose();
+  });
+  return currentHabitTime(now);
+});
 
 /// The Habits tab (PMG6-78, PMG6-81), replacing Quest.
 ///
@@ -116,15 +150,21 @@ class TodayHabitsList extends ConsumerStatefulWidget {
   ConsumerState<TodayHabitsList> createState() => _TodayHabitsListState();
 }
 
-class _TodayHabitsListState extends ConsumerState<TodayHabitsList> {
+class _TodayHabitsListState extends ConsumerState<TodayHabitsList>
+    with AutomaticKeepAliveClientMixin {
   late Set<HabitTime> _expandedTimes;
   bool _doneExpanded = false;
+
+  // Home and the Habits tab hold this list in a ListView, which would
+  // otherwise drop it, and the groups the user opened, once it scrolls far
+  // out of view.
+  @override
+  bool get wantKeepAlive => true;
 
   @override
   void initState() {
     super.initState();
-    final now = ref.read(clockProvider)();
-    _expandedTimes = {currentHabitTime(now)};
+    _expandedTimes = {ref.read(currentHabitTimeProvider)};
   }
 
   void _toggleTime(HabitTime time) {
@@ -200,6 +240,12 @@ class _TodayHabitsListState extends ConsumerState<TodayHabitsList> {
 
   @override
   Widget build(BuildContext context) {
+    super.build(context);
+    // Home stays alive for hours, so open the new part of the day when it
+    // starts. Groups opened by hand stay open until then.
+    ref.listen<HabitTime>(currentHabitTimeProvider, (previous, next) {
+      if (previous != next) setState(() => _expandedTimes = {next});
+    });
     final habits = ref.watch(todayHabitsProvider).value ?? const <TodayHabit>[];
     if (habits.isEmpty) {
       final active = ref.watch(activeHabitsProvider);
