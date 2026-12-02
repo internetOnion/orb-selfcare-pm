@@ -29,15 +29,25 @@ class EnergyRepository {
   /// Adds the Energy [source] earns for [sourceId] on the day of [at], and
   /// returns how much it added.
   ///
+  /// [sourceId] is the id of the action that earned it: the Check-in's id,
+  /// the Habit's id, or for [EnergySource.exercise] the Exercise *run* id
+  /// (not the Exercise id), so two runs on one day both earn.
+  ///
   /// The amount comes from the config. An action earns once a day: adding
   /// the same [source] and [sourceId] again that day adds nothing and
-  /// returns 0.
-  Future<int> add(EnergySource source, int sourceId, {required DateTime at}) {
+  /// returns 0. A source the config sets to 0 adds nothing and returns 0.
+  Future<int> add(
+    EnergySource source,
+    int sourceId, {
+    required DateTime at,
+  }) async {
     final amount = switch (source) {
       EnergySource.checkIn => config.checkInEnergy,
       EnergySource.habit => config.habitTickEnergy,
       EnergySource.exercise => config.exerciseEnergy,
     };
+    // The ledger only holds positive amounts, so a 0 must not reach it.
+    if (amount <= 0) return 0;
     final day = dayKey(at);
     return _db.transaction(() async {
       final earned = await _row(source, sourceId, day).getSingleOrNull();

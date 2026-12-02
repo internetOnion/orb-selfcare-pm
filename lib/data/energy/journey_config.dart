@@ -17,7 +17,9 @@ class JourneyConfig {
     this.energyPerStop = 40,
     this.tripLength = const Duration(hours: 2),
     this.debugTripLength = const Duration(minutes: 1),
-  });
+  }) : assert(checkInEnergy >= 0),
+       assert(habitTickEnergy >= 0),
+       assert(exerciseEnergy >= 0);
 
   /// Earned by the first Check-in of a day. Editing it earns nothing.
   final int checkInEnergy;

@@ -73,6 +73,23 @@ void main() {
     expect(await total(container), 3 * journeyConfig.checkInEnergy);
   });
 
+  test('with Check-in Energy at 0, the Check-in still saves', () async {
+    final container = containerWith([
+      overrideDatabase(),
+      journeyConfigProvider.overrideWithValue(
+        const JourneyConfig(checkInEnergy: 0),
+      ),
+    ]);
+
+    await checkIn(container, level: 4);
+
+    expect(
+      (await container.read(checkInRepositoryProvider).getToday())?.level,
+      4,
+    );
+    expect(await total(container), 0);
+  });
+
   test('Check-in Energy follows the config', () async {
     final container = containerWith([
       overrideDatabase(),
