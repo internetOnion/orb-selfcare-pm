@@ -22,9 +22,11 @@ HabitTime currentHabitTime(DateTime moment) {
   return HabitTime.evening;
 }
 
-/// The Habits tab (replaces Quest): shows the "Habits" heading, live "X of Y"
-/// count, and Add button. Today's grouped Habits list and tick/untick controls
-/// live on Home in [HomeHabitsSection].
+/// The Habits tab (PMG6-78, PMG6-81), replacing Quest.
+///
+/// - A "Habits" heading with a quiet "2 of 5" count and an Add button.
+/// - Today's due Habits grouped Morning, Afternoon, Evening and Anytime, with
+///   ticked ones in a collapsed Done group: see [TodayHabitsList].
 class HabitsScreen extends ConsumerWidget {
   const HabitsScreen({super.key, this.onAdd});
 
@@ -71,6 +73,8 @@ class HabitsScreen extends ConsumerWidget {
               totalCount: habits.length,
               onAdd: onAdd ?? () {},
             ),
+            const SizedBox(height: OrbSpacing.lg),
+            const TodayHabitsList(),
             if (kDebugMode && habits.isEmpty) ...[
               const SizedBox(height: OrbSpacing.xxl),
               TextButton(
@@ -85,20 +89,22 @@ class HabitsScreen extends ConsumerWidget {
   }
 }
 
-/// Interactive Today's Habits section shown on Home when Habits exist
-/// (PMG6-81): lets the user tick (tap or swipe right with Undo snackbar) and
-/// untick (tap in Done, today only) directly on Home.
-class HomeHabitsSection extends ConsumerStatefulWidget {
-  const HomeHabitsSection({super.key, this.onOpenHabits});
-
-  /// Called when tapping the section header to open the Habits tab.
-  final VoidCallback? onOpenHabits;
+/// Today's due Habits on the Habits tab (PMG6-78, PMG6-81).
+///
+/// - Grouped Morning, Afternoon, Evening and Anytime. The current part of the
+///   day starts open; the others start collapsed and open on tap.
+/// - Tapping or swiping right on an unticked Habit ticks it, moves it into a
+///   collapsed Done group, and shows a 4-second "Nice, done" snackbar with
+///   Undo. There is no swipe left (no Skip or Move).
+/// - Tapping a Habit in Done unticks it for today only.
+class TodayHabitsList extends ConsumerStatefulWidget {
+  const TodayHabitsList({super.key});
 
   @override
-  ConsumerState<HomeHabitsSection> createState() => _HomeHabitsSectionState();
+  ConsumerState<TodayHabitsList> createState() => _TodayHabitsListState();
 }
 
-class _HomeHabitsSectionState extends ConsumerState<HomeHabitsSection> {
+class _TodayHabitsListState extends ConsumerState<TodayHabitsList> {
   late Set<HabitTime> _expandedTimes;
   bool _doneExpanded = false;
 
@@ -164,52 +170,15 @@ class _HomeHabitsSectionState extends ConsumerState<HomeHabitsSection> {
       }
     }
 
-    final text = Theme.of(context).textTheme;
     return Column(
-      key: const ValueKey('home-habits-card'),
+      key: const ValueKey('habits-list'),
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        InkWell(
-          onTap: widget.onOpenHabits,
-          borderRadius: BorderRadius.circular(OrbRadii.sm),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: OrbSpacing.xs,
-              vertical: OrbSpacing.xs,
-            ),
-            child: Row(
-              children: [
-                Text(
-                  HomeCopy.habitsLabel,
-                  style: text.titleSmall?.copyWith(
-                    color: OrbColors.textSecondary,
-                  ),
-                ),
-                const SizedBox(width: OrbSpacing.sm),
-                Text(
-                  HomeCopy.habitsProgress(doneHabits.length, habits.length),
-                  key: const ValueKey('home-habits-count'),
-                  style: text.bodySmall?.copyWith(
-                    color: OrbColors.textSecondary,
-                  ),
-                ),
-                const Spacer(),
-                if (widget.onOpenHabits != null)
-                  const Icon(
-                    Icons.chevron_right_rounded,
-                    size: 18,
-                    color: OrbColors.textMuted,
-                  ),
-              ],
-            ),
-          ),
-        ),
-        const SizedBox(height: OrbSpacing.sm),
         for (final time in HabitTime.values)
           if (untickedByTime[time]!.isNotEmpty) ...[
             _HabitGroupCard(
-              key: ValueKey('home-habits-group-${time.name}'),
-              headerKey: ValueKey('home-habits-group-header-${time.name}'),
+              key: ValueKey('habits-group-${time.name}'),
+              headerKey: ValueKey('habits-group-header-${time.name}'),
               title: HabitsCopy.timeName[time]!,
               items: untickedByTime[time]!,
               expanded: _expandedTimes.contains(time),
@@ -221,8 +190,8 @@ class _HomeHabitsSectionState extends ConsumerState<HomeHabitsSection> {
           ],
         if (doneHabits.isNotEmpty)
           _HabitGroupCard(
-            key: const ValueKey('home-habits-group-done'),
-            headerKey: const ValueKey('home-habits-group-header-done'),
+            key: const ValueKey('habits-group-done'),
+            headerKey: const ValueKey('habits-group-header-done'),
             title: HabitsCopy.doneGroup,
             items: doneHabits,
             expanded: _doneExpanded,
@@ -387,11 +356,7 @@ class _HabitGroupCard extends StatelessWidget {
 /// Unticked rows also support swiping right to tick (PMG6-81). There is no
 /// swipe left because Orb has no Skip or Move.
 class _HabitRow extends StatelessWidget {
-  const _HabitRow({
-    required this.item,
-    required this.onTap,
-    this.onSwipeRight,
-  });
+  const _HabitRow({required this.item, required this.onTap, this.onSwipeRight});
 
   final TodayHabit item;
   final Future<void> Function(TodayHabit) onTap;

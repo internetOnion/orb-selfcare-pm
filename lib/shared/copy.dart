@@ -227,10 +227,6 @@ abstract final class HomeCopy {
       'Checked in at $time · Tap to edit';
   static const todayEmptyTitle = 'No check-in yet today';
   static const todayEmptyBody = 'One tap is enough. It takes a few seconds.';
-
-  // Today's Habits card on Home (PMG6-81)
-  static const habitsLabel = 'Habits';
-  static String habitsProgress(int done, int total) => '$done of $total done';
 }
 
 /// Text for the daily check-in.

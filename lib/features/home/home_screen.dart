@@ -4,16 +4,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../app/shell/orb_tab.dart';
 import '../../app/theme/tokens.dart';
 import '../../data/check_in/check_in_repository.dart';
-import '../../data/habit/habit_repository.dart';
 import '../../data/profile/profile.dart';
 import '../../data/profile/profile_repository.dart';
 import '../../shared/copy.dart';
 import '../../shared/pig_pose.dart';
 import '../check_in/mood_level.dart';
-import '../habits/habits_screen.dart';
 import '../onboarding/onboarding_draft.dart';
 import '../onboarding/onboarding_routes.dart';
 
@@ -53,10 +50,8 @@ class HomeScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final profile = ref.watch(profileProvider).value ?? Profile.empty;
     final today = ref.watch(todayCheckInProvider).value;
-    final todayHabits = ref.watch(todayHabitsProvider).value ?? const [];
     final pose = PigPose.forLevel(today?.level);
     void openCheckIn() => context.push(checkInPath);
-    void openHabits() => context.go(OrbTab.habits.path);
 
     return Scaffold(
       body: SafeArea(
@@ -87,10 +82,6 @@ class HomeScreen extends ConsumerWidget {
               _EmptyTodayCard(onTap: openCheckIn)
             else
               _TodayCard(checkIn: today, onTap: openCheckIn),
-            if (todayHabits.isNotEmpty) ...[
-              const SizedBox(height: OrbSpacing.xl),
-              HomeHabitsSection(onOpenHabits: openHabits),
-            ],
             if (kDebugMode) ...[
               const SizedBox(height: OrbSpacing.xxl),
               TextButton(
