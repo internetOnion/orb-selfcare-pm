@@ -19,8 +19,8 @@ void main() {
     );
   }
 
-  test('schema version is 4', () {
-    expect(db.schemaVersion, 4);
+  test('schema version is 5', () {
+    expect(db.schemaVersion, 5);
   });
 
   test('an Energy row needs a known source and a positive amount', () async {

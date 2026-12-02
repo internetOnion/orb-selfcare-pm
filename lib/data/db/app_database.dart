@@ -158,6 +158,35 @@ class EnergyLedger extends Table {
   ];
 }
 
+/// One row per Exercise run (#44): started when the User taps Start, and
+/// marked finished when its steps end. A run closed early stays unfinished
+/// and earns no Energy.
+///
+/// It never holds anything the User wrote in the Exercise.
+@DataClassName('ExerciseRunRow')
+class ExerciseRuns extends Table {
+  IntColumn get id => integer().autoIncrement()();
+
+  /// The catalogue's stable `Exercise.id`, such as "one-minute-breathing".
+  TextColumn get exerciseId => text().withLength(min: 1)();
+  DateTimeColumn get startedAt => dateTime()();
+  BoolColumn get finished => boolean().withDefault(const Constant(false))();
+
+  /// The Mood Rating before, 1 (Rough) to 5 (Great), or null if skipped.
+  IntColumn get moodBefore => integer().nullable().check(
+    // drift reads `moodBefore` here as the column, not a recursive call.
+    // ignore: recursive_getters
+    moodBefore.isBetweenValues(1, 5),
+  )();
+
+  /// The Mood Rating after, 1 (Rough) to 5 (Great), or null if skipped.
+  IntColumn get moodAfter => integer().nullable().check(
+    // drift reads `moodAfter` here as the column, not a recursive call.
+    // ignore: recursive_getters
+    moodAfter.isBetweenValues(1, 5),
+  )();
+}
+
 /// A tag seeded on first launch.
 typedef SeedTag = ({String id, String label});
 
@@ -192,7 +221,15 @@ const moreTags = <SeedTag>[
 ///
 /// UI code never uses this directly: it goes through `CheckInRepository`.
 @DriftDatabase(
-  tables: [CheckIns, Tags, CheckInTags, Habits, HabitLog, EnergyLedger],
+  tables: [
+    CheckIns,
+    Tags,
+    CheckInTags,
+    Habits,
+    HabitLog,
+    EnergyLedger,
+    ExerciseRuns,
+  ],
 )
 class AppDatabase extends _$AppDatabase {
   /// Opens `orb.sqlite` in the app's documents folder, or [executor] when
@@ -214,11 +251,12 @@ class AppDatabase extends _$AppDatabase {
 
   /// 1: check-ins and tags (PMG6-49). 2: habits and habit_log (PMG6-77).
   /// 3: energy_ledger (#33). 4: a Need and an icon on habits (#60).
+  /// 5: exercise_runs (#44).
   ///
   /// After a bump, run `dart run drift_dev make-migrations` to save the
   /// schema in `drift_schemas/` and regenerate the migration tests.
   @override
-  int get schemaVersion => 4;
+  int get schemaVersion => 5;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -243,6 +281,10 @@ class AppDatabase extends _$AppDatabase {
       from3To4: (m, schema) async {
         await m.addColumn(schema.habits, schema.habits.need);
         await m.addColumn(schema.habits, schema.habits.icon);
+      },
+      // No Exercise has run before this version, so the table starts empty.
+      from4To5: (m, schema) async {
+        await m.createTable(schema.exerciseRuns);
       },
     ),
     beforeOpen: (details) async {

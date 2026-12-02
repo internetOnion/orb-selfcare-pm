@@ -3,6 +3,8 @@
 import 'package:drift/drift.dart' hide isNull;
 import 'package:drift_dev/api/migrations_native.dart';
 import 'package:orb_pm/data/db/app_database.dart';
+import 'package:orb_pm/data/energy/energy_repository.dart';
+import 'package:orb_pm/data/exercise/exercise_run_repository.dart';
 import 'package:orb_pm/data/habit/habit_repository.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -12,6 +14,7 @@ import 'generated/schema_v1.dart' as v1;
 import 'generated/schema_v2.dart' as v2;
 import 'generated/schema_v3.dart' as v3;
 import 'generated/schema_v4.dart' as v4;
+import 'generated/schema_v5.dart' as v5;
 
 void main() {
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
@@ -462,5 +465,183 @@ void main() {
     expect(habit.title, 'Drink water');
     expect(habit.need, isNull);
     expect(habit.icon, HabitIcon.fallback);
+  });
+
+  // A v4 install's Check-ins, Habits, ticks and Energy must survive the
+  // upgrade to v5 unchanged, and it starts with no Exercise runs (#44).
+  test('migration from v4 to v5 does not corrupt data', () async {
+    const created = 1795000000; // Unix seconds, as drift stores dates.
+
+    await verifier.testWithDataIntegrity(
+      oldVersion: 4,
+      newVersion: 5,
+      createOld: v4.DatabaseAtV4.new,
+      createNew: v5.DatabaseAtV5.new,
+      openTestedDatabase: AppDatabase.new,
+      createItems: (batch, oldDb) {
+        batch.insertAll(oldDb.checkIns, [
+          const v4.CheckInsData(
+            id: 1,
+            day: '2026-11-18',
+            level: 4,
+            emotion: 'happy',
+            note: 'Good walk',
+            createdAt: created,
+            updatedAt: created,
+          ),
+        ]);
+        batch.insertAll(oldDb.tags, [
+          const v4.TagsData(
+            id: 'work',
+            label: 'Work',
+            sortOrder: 0,
+            isPrimary: 1,
+          ),
+        ]);
+        batch.insertAll(oldDb.checkInTags, [
+          const v4.CheckInTagsData(checkInId: 1, tagId: 'work'),
+        ]);
+        batch.insertAll(oldDb.habits, [
+          const v4.HabitsData(
+            id: 1,
+            title: 'Drink water',
+            timeOfDay: 'morning',
+            repeatDays: '1,3,5',
+            archived: 0,
+            sortOrder: 0,
+            createdAt: created,
+            need: 'calmDown',
+            icon: 'water',
+          ),
+          const v4.HabitsData(
+            id: 2,
+            title: 'Stretch',
+            timeOfDay: 'evening',
+            repeatDays: '1,2,3,4,5,6,7',
+            archived: 1,
+            sortOrder: 0,
+            createdAt: created,
+          ),
+        ]);
+        batch.insertAll(oldDb.habitLog, [
+          const v4.HabitLogData(
+            habitId: 1,
+            day: '2026-11-18',
+            tickedAt: created,
+          ),
+        ]);
+        batch.insertAll(oldDb.energyLedger, [
+          const v4.EnergyLedgerData(
+            id: 1,
+            day: '2026-11-18',
+            source: 'checkIn',
+            sourceId: 1,
+            amount: 10,
+            createdAt: created,
+          ),
+          const v4.EnergyLedgerData(
+            id: 2,
+            day: '2026-11-18',
+            source: 'habit',
+            sourceId: 1,
+            amount: 5,
+            createdAt: created + 60,
+          ),
+        ]);
+      },
+      validateItems: (newDb) async {
+        expect(await newDb.select(newDb.checkIns).get(), [
+          const v5.CheckInsData(
+            id: 1,
+            day: '2026-11-18',
+            level: 4,
+            emotion: 'happy',
+            note: 'Good walk',
+            createdAt: created,
+            updatedAt: created,
+          ),
+        ]);
+        expect(await newDb.select(newDb.checkInTags).get(), [
+          const v5.CheckInTagsData(checkInId: 1, tagId: 'work'),
+        ]);
+        expect(await newDb.select(newDb.habits).get(), [
+          const v5.HabitsData(
+            id: 1,
+            title: 'Drink water',
+            timeOfDay: 'morning',
+            repeatDays: '1,3,5',
+            archived: 0,
+            sortOrder: 0,
+            createdAt: created,
+            need: 'calmDown',
+            icon: 'water',
+          ),
+          const v5.HabitsData(
+            id: 2,
+            title: 'Stretch',
+            timeOfDay: 'evening',
+            repeatDays: '1,2,3,4,5,6,7',
+            archived: 1,
+            sortOrder: 0,
+            createdAt: created,
+          ),
+        ]);
+        expect(await newDb.select(newDb.habitLog).get(), [
+          const v5.HabitLogData(
+            habitId: 1,
+            day: '2026-11-18',
+            tickedAt: created,
+          ),
+        ]);
+        expect(await newDb.select(newDb.energyLedger).get(), [
+          const v5.EnergyLedgerData(
+            id: 1,
+            day: '2026-11-18',
+            source: 'checkIn',
+            sourceId: 1,
+            amount: 10,
+            createdAt: created,
+          ),
+          const v5.EnergyLedgerData(
+            id: 2,
+            day: '2026-11-18',
+            source: 'habit',
+            sourceId: 1,
+            amount: 5,
+            createdAt: created + 60,
+          ),
+        ]);
+        expect(await newDb.select(newDb.exerciseRuns).get(), isEmpty);
+      },
+    );
+  });
+
+  // After the upgrade, a finished run earns on top of the old Energy.
+  test('a v4 install can save Exercise runs after the upgrade', () async {
+    final schema = await verifier.schemaAt(4);
+    final oldDb = v4.DatabaseAtV4(schema.newConnection());
+    await oldDb
+        .into(oldDb.energyLedger)
+        .insert(
+          const v4.EnergyLedgerData(
+            id: 1,
+            day: '2026-11-18',
+            source: 'checkIn',
+            sourceId: 1,
+            amount: 10,
+            createdAt: 1795000000,
+          ),
+        );
+    await oldDb.close();
+
+    final db = AppDatabase(schema.newConnection());
+    addTearDown(db.close);
+    await verifier.migrateAndValidate(db, 5);
+
+    final runs = ExerciseRunRepository(db, now: () => DateTime(2026, 12, 2, 9));
+    await runs.finish(await runs.start('one-minute-breathing'));
+
+    expect(await EnergyRepository(db).watchTotal().first, 20);
+    expect((await runs.watchAll().first).single.finished, isTrue);
   });
 }
