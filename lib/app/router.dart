@@ -9,6 +9,7 @@ import '../features/check_in/check_in_screen.dart';
 import '../features/habits/habit_routes.dart';
 import '../features/habits/habits_screen.dart';
 import '../features/home/home_screen.dart';
+import '../features/journey/journey_routes.dart';
 import '../features/onboarding/onboarding_routes.dart';
 import '../features/space/space_routes.dart';
 import '../features/space/space_screen.dart';
@@ -86,6 +87,7 @@ GoRouter createRouter({
       ),
       ...HabitRoutes.routes(),
       ...SpaceRoutes.routes(),
+      ...JourneyRoutes.routes(),
       GoRoute(
         path: '/theme-preview',
         builder: (_, _) => const ThemePreviewScreen(),

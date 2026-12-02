@@ -7,6 +7,7 @@ library;
 
 import '../app/theme/tokens.dart';
 import '../data/habit/habit.dart';
+import '../data/journey/journey_route.dart' show RouteStopStatus;
 import '../data/profile/profile.dart';
 import '../features/check_in/mood_level.dart';
 import 'pig_pose.dart';
@@ -326,6 +327,47 @@ abstract final class JourneyCopy {
   /// "25 of 40 Energy to Royal Palace".
   static String barSemantics(int energy, int needed, String nextStop) =>
       '$energy of $needed Energy to $nextStop';
+
+  /// What TalkBack reads for the whole Journey card on Home (#39), for
+  /// example "Visiting Wat Phnom, Phnom Penh. 10 of 40 Energy to Royal
+  /// Palace". [bar] is [barSemantics], or null at the last Stop.
+  static String cardSemantics(String title, String province, String? bar) =>
+      bar == null ? '$title, $province' : '$title, $province. $bar';
+
+  /// What TalkBack adds to the Journey card, read as "Double tap to see
+  /// the Journey".
+  static const openJourneyHint = 'see the Journey';
+
+  // The Journey page (#39).
+  static const pageTitle = 'Journey';
+  static const youAreHere = 'You are here';
+  static const visited = 'Visited';
+
+  /// The bottom card while the Companion collects Energy, for example
+  /// "Next: Royal Palace, 15 Energy to go".
+  static String nextWithEnergy(String stop, int energyToGo) =>
+      'Next: $stop, $energyToGo Energy to go';
+
+  /// The bottom card once the bar to [stop] is full.
+  static String nextReady(String stop) => 'Next: $stop, ready to travel';
+
+  /// The bottom card at the last Stop, until the end of the route (#38).
+  static String lastStop(String stop) => '$stop is the last Stop for now';
+
+  /// What TalkBack reads for a Stop on the Journey page, for example
+  /// "Wat Phnom, visited" or "Royal Palace, next, 15 Energy to go".
+  static String stopSemantics(
+    String stop,
+    RouteStopStatus status, {
+    int? energyToGo,
+  }) => switch (status) {
+    RouteStopStatus.visited => '$stop, visited',
+    RouteStopStatus.current => '$stop, you are here',
+    RouteStopStatus.next when energyToGo == null || energyToGo == 0 =>
+      '$stop, next, ready to travel',
+    RouteStopStatus.next => '$stop, next, $energyToGo Energy to go',
+    RouteStopStatus.ahead => '$stop, not reached yet',
+  };
 }
 
 /// Text for the Habits tab and today's Habits on Home

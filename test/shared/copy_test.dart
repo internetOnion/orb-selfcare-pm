@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:orb_pm/data/exercise/need.dart';
+import 'package:orb_pm/data/journey/journey_route.dart';
 import 'package:orb_pm/data/profile/profile.dart';
 import 'package:orb_pm/shared/copy.dart';
 
@@ -127,6 +128,45 @@ void main() {
       expect(
         HabitsCopy.groupSemantics('Evening', 3, expanded: false),
         'Evening, 3 Habits, collapsed',
+      );
+    });
+  });
+  group('JourneyCopy on the Journey page', () {
+    test('TalkBack reads each Stop with its place on the route', () {
+      expect(
+        JourneyCopy.stopSemantics('Wat Phnom', RouteStopStatus.visited),
+        'Wat Phnom, visited',
+      );
+      expect(
+        JourneyCopy.stopSemantics('Wat Phnom', RouteStopStatus.current),
+        'Wat Phnom, you are here',
+      );
+      expect(
+        JourneyCopy.stopSemantics(
+          'Royal Palace',
+          RouteStopStatus.next,
+          energyToGo: 15,
+        ),
+        'Royal Palace, next, 15 Energy to go',
+      );
+      expect(
+        JourneyCopy.stopSemantics(
+          'Royal Palace',
+          RouteStopStatus.next,
+          energyToGo: 0,
+        ),
+        'Royal Palace, next, ready to travel',
+      );
+      expect(
+        JourneyCopy.stopSemantics('National Museum', RouteStopStatus.ahead),
+        'National Museum, not reached yet',
+      );
+    });
+
+    test('the bottom card names the next Stop and the Energy to go', () {
+      expect(
+        JourneyCopy.nextWithEnergy('Royal Palace', 15),
+        'Next: Royal Palace, 15 Energy to go',
       );
     });
   });

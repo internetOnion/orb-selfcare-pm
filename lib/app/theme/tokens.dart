@@ -128,4 +128,24 @@ abstract final class OrbSizes {
 
   /// How far a [selectedBadge] sits past the corner of its choice.
   static const double selectedBadgeOffset = -2;
+
+  // The route on the Journey page (#39).
+
+  /// The width of the column holding the route line and Stop markers.
+  static const double routeRail = 32;
+
+  /// The line joining the Stops.
+  static const double routeLine = 2;
+
+  /// The round marker for each Stop on the line.
+  static const double routeMarker = 24;
+
+  /// The check or pin inside a [routeMarker].
+  static const double routeMarkerIcon = 14;
+
+  /// A reached Stop's small photo.
+  static const double stopPhoto = 56;
+
+  /// The Companion beside "You are here".
+  static const double routeCompanion = 28;
 }
