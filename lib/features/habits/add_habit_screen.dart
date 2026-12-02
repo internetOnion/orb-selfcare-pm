@@ -264,7 +264,7 @@ class _SuggestionRow extends StatelessWidget {
                 child: Icon(
                   habitIconData(suggestion.icon),
                   color: OrbColors.primary,
-                  size: 20,
+                  size: OrbSizes.rowIcon,
                 ),
               ),
               const SizedBox(width: OrbSpacing.md),

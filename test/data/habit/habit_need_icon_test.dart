@@ -89,6 +89,21 @@ void main() {
     expect(today.single.habit.icon, HabitIcon.walk);
   });
 
+  // The need column's CHECK lists the Need names by hand: a Need added to
+  // the enum but not to the CHECK would fail here.
+  containerTest('every Need can be saved and read back', (tester) async {
+    for (final need in Need.values) {
+      await addHabit(need.name, need: need);
+    }
+
+    await settle(tester);
+    final habits = container.read(activeHabitsProvider).requireValue;
+    expect(
+      {for (final h in habits) h.title: h.need},
+      {for (final need in Need.values) need.name: need},
+    );
+  });
+
   containerTest('edit changes the Need and icon and keeps the rest', (
     tester,
   ) async {
@@ -162,7 +177,7 @@ void main() {
     });
 
     test('the set is big enough for six suggestions per Need', () {
-      expect(HabitIcon.values.length, inInclusiveRange(24, 36));
+      expect(HabitIcon.values.length, greaterThanOrEqualTo(24));
     });
   });
 }

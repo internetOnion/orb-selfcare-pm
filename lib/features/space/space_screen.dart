@@ -9,9 +9,9 @@ import '../../data/exercise/exercise.dart';
 import '../../data/exercise/exercise_catalogue.dart';
 import '../../data/exercise/need.dart';
 import '../../shared/copy.dart';
+import '../../shared/need_icon.dart';
 import '../check_in/check_in_routes.dart';
 import 'exercise_card.dart';
-import 'need_icon.dart';
 import 'space_routes.dart';
 
 /// The Space tab (#42): a Check-in shortcut, then the six Needs, each with

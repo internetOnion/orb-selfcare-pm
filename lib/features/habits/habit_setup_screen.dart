@@ -7,7 +7,7 @@ import '../../app/theme/tokens.dart';
 import '../../data/habit/habit_repository.dart';
 import '../../shared/copy.dart';
 import '../../shared/habit_icon_data.dart';
-import '../space/need_icon.dart';
+import '../../shared/need_icon.dart';
 import 'habit_repeat.dart';
 import 'habit_row_actions.dart';
 import 'habit_suggestions.dart';
@@ -685,7 +685,10 @@ class _WeekdayChip extends StatelessWidget {
           key: ValueKey('weekday-$day'),
           onTap: onTap,
           child: ConstrainedBox(
-            constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+            constraints: const BoxConstraints(
+              minWidth: OrbSizes.touchTarget,
+              minHeight: OrbSizes.touchTarget,
+            ),
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: OrbSpacing.md),
               child: Center(
@@ -845,8 +848,8 @@ class _IconChoice extends StatelessWidget {
           key: ValueKey('habit-icon-${icon.name}'),
           onTap: onTap,
           child: SizedBox(
-            width: 48,
-            height: 48,
+            width: OrbSizes.touchTarget,
+            height: OrbSizes.touchTarget,
             child: Icon(
               habitIconData(icon),
               color: selected ? OrbColors.surface : OrbColors.primary,

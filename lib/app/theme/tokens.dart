@@ -105,3 +105,12 @@ abstract final class OrbRadii {
   /// Fully rounded ends, for pill buttons and chips.
   static const double pill = 999;
 }
+
+/// Fixed sizes of small, repeated elements.
+abstract final class OrbSizes {
+  /// The smallest touch target: 48dp, Material and Android's minimum.
+  static const double touchTarget = 48;
+
+  /// A small icon at the start of a list row, such as a Habit's icon.
+  static const double rowIcon = 20;
+}

@@ -576,7 +576,7 @@ class _HabitRow extends StatelessWidget {
                       // the Habit.
                       Icon(
                         habitIconData(item.habit.icon),
-                        size: 20,
+                        size: OrbSizes.rowIcon,
                         color: ticked
                             ? OrbColors.textSecondary
                             : OrbColors.primary,
