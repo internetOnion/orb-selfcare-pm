@@ -737,7 +737,7 @@ void main() {
     );
 
     testWidgets(
-      'long-pressing a Habit row on the Habits tab opens the row menu to edit or delete',
+      'the row menu button on the Habits tab opens Edit and Delete; long-press is a shortcut',
       (tester) async {
         late int id;
         await pumpApp(
@@ -756,8 +756,14 @@ void main() {
         await tester.pumpAndSettle();
         final row = find.byKey(ValueKey('habit-row-$id'));
 
-        // Long-press → Edit Habit → pre-filled setup → save updates the row.
-        await tester.longPress(row);
+        // Menu button → Edit Habit → pre-filled setup → save updates the row.
+        expect(row, findsOneWidget);
+        final menuButton = find.byKey(ValueKey('habit-menu-button-$id'));
+        expect(
+          find.byTooltip(HabitsCopy.rowMenu('Drink water')),
+          findsOneWidget,
+        );
+        await tester.tap(menuButton);
         await tester.pumpAndSettle();
         await tester.tap(find.byKey(const ValueKey('habit-menu-edit')));
         await tester.pumpAndSettle();

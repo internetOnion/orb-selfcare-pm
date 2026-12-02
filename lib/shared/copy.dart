@@ -306,6 +306,9 @@ abstract final class HabitsCopy {
   static String rowSemantics(String title, {required bool ticked}) =>
       ticked ? '$title, done' : '$title, not done';
 
+  /// Tooltip and TalkBack label for a row's Edit and Delete menu (PMG6-80).
+  static String rowMenu(String title) => 'Edit or delete $title';
+
   // Tick and undo (PMG6-81)
   static const tickedSnackbar = 'Nice, done';
   static const undo = 'Undo';

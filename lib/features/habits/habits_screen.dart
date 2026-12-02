@@ -100,7 +100,8 @@ class HabitsScreen extends ConsumerWidget {
 ///   collapsed Done group, and shows a 4-second "Nice, done" snackbar with
 ///   Undo. There is no swipe left (no Skip or Move).
 /// - Tapping a Habit in Done unticks it for today only.
-/// - Long-pressing any Habit opens Edit and Delete (PMG6-80).
+/// - Each row has a visible menu button for Edit and Delete (PMG6-80);
+///   long-press opens the same menu as a shortcut.
 class TodayHabitsList extends ConsumerStatefulWidget {
   const TodayHabitsList({super.key});
 
@@ -222,7 +223,7 @@ class _TodayHabitsListState extends ConsumerState<TodayHabitsList> {
               onToggle: () => _toggleTime(time),
               onHabitTap: _tickHabit,
               onHabitSwipeRight: _tickHabit,
-              onHabitLongPress: _openRowMenu,
+              onHabitOpenMenu: _openRowMenu,
             ),
             const SizedBox(height: OrbSpacing.sm),
           ],
@@ -235,7 +236,7 @@ class _TodayHabitsListState extends ConsumerState<TodayHabitsList> {
             expanded: _doneExpanded,
             onToggle: _toggleDone,
             onHabitTap: _untickHabit,
-            onHabitLongPress: _openRowMenu,
+            onHabitOpenMenu: _openRowMenu,
           ),
       ],
     );
@@ -308,7 +309,7 @@ class _HabitGroupCard extends StatelessWidget {
     required this.expanded,
     required this.onToggle,
     required this.onHabitTap,
-    required this.onHabitLongPress,
+    required this.onHabitOpenMenu,
     this.onHabitSwipeRight,
   });
 
@@ -319,7 +320,7 @@ class _HabitGroupCard extends StatelessWidget {
   final VoidCallback onToggle;
   final Future<void> Function(TodayHabit) onHabitTap;
   final Future<void> Function(TodayHabit)? onHabitSwipeRight;
-  final Future<void> Function(TodayHabit) onHabitLongPress;
+  final Future<void> Function(TodayHabit) onHabitOpenMenu;
 
   @override
   Widget build(BuildContext context) {
@@ -382,7 +383,7 @@ class _HabitGroupCard extends StatelessWidget {
               _HabitRow(
                 item: items[i],
                 onTap: onHabitTap,
-                onLongPress: onHabitLongPress,
+                onOpenMenu: onHabitOpenMenu,
                 onSwipeRight: onHabitSwipeRight,
               ),
             ],
@@ -401,52 +402,73 @@ class _HabitRow extends StatelessWidget {
   const _HabitRow({
     required this.item,
     required this.onTap,
-    required this.onLongPress,
+    required this.onOpenMenu,
     this.onSwipeRight,
   });
 
   final TodayHabit item;
   final Future<void> Function(TodayHabit) onTap;
-  final Future<void> Function(TodayHabit) onLongPress;
+  final Future<void> Function(TodayHabit) onOpenMenu;
   final Future<void> Function(TodayHabit)? onSwipeRight;
 
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
     final ticked = item.ticked;
-    final row = Semantics(
-      button: true,
-      label: HabitsCopy.rowSemantics(item.habit.title, ticked: ticked),
-      excludeSemantics: true,
-      child: InkWell(
-        key: ValueKey('habit-row-${item.habit.id}'),
-        onTap: () => onTap(item),
-        onLongPress: () => onLongPress(item),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 48),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: OrbSpacing.lg,
-              vertical: OrbSpacing.md,
-            ),
-            child: Row(
-              children: [
-                _TickIndicator(ticked: ticked),
-                const SizedBox(width: OrbSpacing.md),
-                Expanded(
-                  child: Text(
-                    item.habit.title,
-                    style: text.bodyLarge?.copyWith(
-                      color: ticked ? OrbColors.textSecondary : OrbColors.ink,
-                      decoration: ticked ? TextDecoration.lineThrough : null,
-                    ),
+    final row = Row(
+      children: [
+        Expanded(
+          child: Semantics(
+            button: true,
+            label: HabitsCopy.rowSemantics(item.habit.title, ticked: ticked),
+            excludeSemantics: true,
+            child: InkWell(
+              key: ValueKey('habit-row-${item.habit.id}'),
+              onTap: () => onTap(item),
+              // A shortcut for people who expect it; the visible menu button
+              // is the main way in.
+              onLongPress: () => onOpenMenu(item),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 48),
+                child: Padding(
+                  padding: const EdgeInsets.only(
+                    left: OrbSpacing.lg,
+                    top: OrbSpacing.md,
+                    bottom: OrbSpacing.md,
+                  ),
+                  child: Row(
+                    children: [
+                      _TickIndicator(ticked: ticked),
+                      const SizedBox(width: OrbSpacing.md),
+                      Expanded(
+                        child: Text(
+                          item.habit.title,
+                          style: text.bodyLarge?.copyWith(
+                            color: ticked
+                                ? OrbColors.textSecondary
+                                : OrbColors.ink,
+                            decoration: ticked
+                                ? TextDecoration.lineThrough
+                                : null,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-              ],
+              ),
             ),
           ),
         ),
-      ),
+        IconButton(
+          key: ValueKey('habit-menu-button-${item.habit.id}'),
+          tooltip: HabitsCopy.rowMenu(item.habit.title),
+          icon: const Icon(Icons.more_horiz_rounded),
+          color: OrbColors.textMuted,
+          constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+          onPressed: () => onOpenMenu(item),
+        ),
+      ],
     );
 
     if (ticked || onSwipeRight == null) return row;
