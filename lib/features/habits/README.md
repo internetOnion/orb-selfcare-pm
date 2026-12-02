@@ -6,4 +6,4 @@ Add, edit and delete (PMG6-79, PMG6-80, PMG6-83): the Add button opens 8 suggest
 
 Kind messages (PMG6-82): with no Habits, "Start small" and an Add button; with Habits but none due today, "Nothing due today"; when every due Habit is ticked, "All done for today" above the Done group (no pig moment).
 
-Home card (PMG6-84): `habits_left_card.dart` shows "3 Habits left today" or "All done for today" on Home, with Pig D's face reacting to progress, and opens the Habits tab on tap. It is hidden until a Habit is due today.
+Today's Habits on Home (#63): `home_habits_section.dart` puts a "Habits 2 of 5" heading with an Add button above the same `TodayHabitsList` the Habits tab uses, so grouping, tick and untick, the Undo snackbar and the kind messages behave the same in both places. It replaces the "Habits left today" card (PMG6-84). The "2 of 5" comes from `todayHabitProgressProvider`.

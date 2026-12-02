@@ -58,8 +58,7 @@ class HabitsScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final habits = ref.watch(todayHabitsProvider).value ?? const <TodayHabit>[];
-    final doneCount = habits.where((h) => h.ticked).length;
+    final progress = ref.watch(todayHabitProgressProvider);
     final openAdd = onAdd ?? () => HabitRoutes.openAdd(context);
 
     return Scaffold(
@@ -73,13 +72,13 @@ class HabitsScreen extends ConsumerWidget {
           ),
           children: [
             _Header(
-              doneCount: doneCount,
-              totalCount: habits.length,
+              doneCount: progress.done,
+              totalCount: progress.total,
               onAdd: openAdd,
             ),
             const SizedBox(height: OrbSpacing.lg),
             TodayHabitsList(onAdd: openAdd),
-            if (kDebugMode && habits.isEmpty) ...[
+            if (kDebugMode && progress.total == 0) ...[
               const SizedBox(height: OrbSpacing.xxl),
               TextButton(
                 onPressed: () => _seedExampleHabits(ref),
@@ -93,7 +92,7 @@ class HabitsScreen extends ConsumerWidget {
   }
 }
 
-/// Today's due Habits on the Habits tab (PMG6-78, PMG6-81).
+/// Today's due Habits on the Habits tab (PMG6-78, PMG6-81) and on Home (#63).
 ///
 /// - Grouped Morning, Afternoon, Evening and Anytime. The current part of the
 ///   day starts open; the others start collapsed and open on tap.

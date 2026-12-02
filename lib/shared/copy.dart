@@ -287,14 +287,19 @@ abstract final class CheckInCopy {
       'Feeling ${levelName[level]}';
 }
 
-/// Text for the Habits tab and Home's Habits card
-/// (PMG6-78, PMG6-81, PMG6-82, PMG6-84).
+/// Text for the Habits tab and today's Habits on Home
+/// (PMG6-78, PMG6-81, PMG6-82, #63).
 abstract final class HabitsCopy {
   static const title = 'Habits';
   static const add = 'Add habit';
   static const doneGroup = 'Done';
 
   static String progress(int done, int total) => '$done of $total';
+
+  /// What TalkBack reads for the Habits heading on Home (#63), e.g.
+  /// "Habits, 2 of 5 done today".
+  static String homeHeadingSemantics(int done, int total) =>
+      '$title, $done of $total done today';
 
   static const timeName = {
     HabitTime.morning: 'Morning',
@@ -315,10 +320,6 @@ abstract final class HabitsCopy {
       "Start small: add one thing you'd like to do for yourself";
   static const allDoneToday = 'All done for today';
   static const nothingDue = 'Nothing due today';
-
-  /// Home's card (PMG6-84), e.g. "3 Habits left today".
-  static String leftToday(int left) =>
-      left == 1 ? '1 Habit left today' : '$left Habits left today';
 
   // Tick and undo (PMG6-81)
   static const tickedSnackbar = 'Nice, done';
