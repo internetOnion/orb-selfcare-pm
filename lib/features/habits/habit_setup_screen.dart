@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -799,17 +801,50 @@ class _IconPicker extends StatelessWidget {
         borderRadius: BorderRadius.circular(OrbRadii.lg),
         border: Border.all(color: OrbColors.border),
       ),
-      child: Wrap(
-        spacing: OrbSpacing.xs,
-        runSpacing: OrbSpacing.xs,
-        children: [
-          for (final icon in HabitIcon.values)
-            _IconChoice(
-              icon: icon,
-              selected: icon == selected,
-              onTap: () => onSelected(icon),
-            ),
-        ],
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          // As many 48dp circles as fit with at least the minimum gap, then
+          // the leftover width is shared evenly between the columns, so the
+          // first circle meets the left padding and the last the right.
+          const size = OrbSizes.touchTarget;
+          const minGap = OrbSpacing.xs;
+          final width = constraints.maxWidth;
+          final columns = math.max(
+            1,
+            ((width + minGap) / (size + minGap)).floor(),
+          );
+          final gap = columns > 1
+              ? math.max(minGap, (width - columns * size) / (columns - 1))
+              : minGap;
+          // Rows stay close together even when the columns are far apart.
+          final rowGap = math.min(gap, OrbSpacing.lg);
+          final icons = HabitIcon.values;
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              for (var start = 0; start < icons.length; start += columns) ...[
+                if (start > 0) SizedBox(height: rowGap),
+                // The last row is shorter and starts at the same columns.
+                Row(
+                  children: [
+                    for (
+                      var i = start;
+                      i < math.min(start + columns, icons.length);
+                      i++
+                    ) ...[
+                      if (i > start) SizedBox(width: gap),
+                      _IconChoice(
+                        icon: icons[i],
+                        selected: icons[i] == selected,
+                        onTap: () => onSelected(icons[i]),
+                      ),
+                    ],
+                  ],
+                ),
+              ],
+            ],
+          );
+        },
       ),
     );
   }
