@@ -5,6 +5,7 @@ import 'package:flutter/widgets.dart' show AppLifecycleListener;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../db/app_database.dart';
+import '../energy/energy_repository.dart';
 import 'check_in.dart';
 
 export '../db/app_database.dart' show Tag;
@@ -16,12 +17,18 @@ export 'check_in.dart';
 /// cloud backend could replace it later without touching the UI.
 ///
 /// There's one check-in per day. Saving again on the same day updates it.
+/// The first save of a day earns Check-in Energy; an edit earns nothing.
 class CheckInRepository {
-  CheckInRepository(this._db, {DateTime Function()? now})
-    : _now = now ?? DateTime.now;
+  CheckInRepository(
+    this._db, {
+    DateTime Function()? now,
+    EnergyRepository? energy,
+  }) : _now = now ?? DateTime.now,
+       _energy = energy ?? EnergyRepository(_db);
 
   final AppDatabase _db;
   final DateTime Function() _now;
+  final EnergyRepository _energy;
 
   /// Today's key, read fresh on every call so it rolls over at midnight.
   String get _today => dayKey(_now());
@@ -36,6 +43,9 @@ class CheckInRepository {
       _withTags(await _todayQuery(_today).getSingleOrNull());
 
   /// Saves today's check-in: inserts it the first time, then updates it.
+  ///
+  /// Inserting it also adds Check-in Energy, in the same transaction, so
+  /// the two are saved together or not at all.
   ///
   /// Every field is replaced, so pass the whole check-in. [tagIds] replace
   /// the old tags; they aren't added to them. A blank [note] is stored as
@@ -68,6 +78,7 @@ class CheckInRepository {
                 updatedAt: now,
               ),
             );
+        await _energy.add(EnergySource.checkIn, id, at: now);
       } else {
         id = existing.id;
         await (_db.update(_db.checkIns)..where((c) => c.id.equals(id))).write(
@@ -134,6 +145,7 @@ final checkInRepositoryProvider = Provider<CheckInRepository>(
   (ref) => CheckInRepository(
     ref.watch(appDatabaseProvider),
     now: ref.watch(clockProvider),
+    energy: ref.watch(energyRepositoryProvider),
   ),
 );
 

@@ -9,6 +9,7 @@ import 'generated/schema.dart';
 
 import 'generated/schema_v1.dart' as v1;
 import 'generated/schema_v2.dart' as v2;
+import 'generated/schema_v3.dart' as v3;
 
 void main() {
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
@@ -127,6 +128,162 @@ void main() {
           expectedNewCheckInTagsData,
           await newDb.select(newDb.checkInTags).get(),
         );
+      },
+    );
+  });
+
+  // A v2 install's check-ins, Habits and ticks must survive the upgrade to
+  // v3 unchanged, and its Energy starts at 0 (#33).
+  test('migration from v2 to v3 does not corrupt data', () async {
+    const created = 1795000000; // Unix seconds, as drift stores dates.
+
+    await verifier.testWithDataIntegrity(
+      oldVersion: 2,
+      newVersion: 3,
+      createOld: v2.DatabaseAtV2.new,
+      createNew: v3.DatabaseAtV3.new,
+      openTestedDatabase: AppDatabase.new,
+      createItems: (batch, oldDb) {
+        batch.insertAll(oldDb.checkIns, [
+          const v2.CheckInsData(
+            id: 1,
+            day: '2026-11-18',
+            level: 4,
+            emotion: 'happy',
+            note: 'Good walk',
+            createdAt: created,
+            updatedAt: created,
+          ),
+        ]);
+        batch.insertAll(oldDb.tags, [
+          const v2.TagsData(
+            id: 'work',
+            label: 'Work',
+            sortOrder: 0,
+            isPrimary: 1,
+          ),
+        ]);
+        batch.insertAll(oldDb.checkInTags, [
+          const v2.CheckInTagsData(checkInId: 1, tagId: 'work'),
+        ]);
+        batch.insertAll(oldDb.habits, [
+          const v2.HabitsData(
+            id: 1,
+            title: 'Drink water',
+            timeOfDay: 'morning',
+            repeatDays: '1,3,5',
+            archived: 0,
+            sortOrder: 0,
+            createdAt: created,
+          ),
+          const v2.HabitsData(
+            id: 2,
+            title: 'Stretch',
+            timeOfDay: 'evening',
+            repeatDays: '1,2,3,4,5,6,7',
+            archived: 1,
+            sortOrder: 0,
+            createdAt: created,
+          ),
+        ]);
+        batch.insertAll(oldDb.habitLog, [
+          const v2.HabitLogData(
+            habitId: 1,
+            day: '2026-11-18',
+            tickedAt: created,
+          ),
+          const v2.HabitLogData(
+            habitId: 2,
+            day: '2026-11-18',
+            tickedAt: created + 60,
+          ),
+        ]);
+      },
+      validateItems: (newDb) async {
+        expect(await newDb.select(newDb.checkIns).get(), [
+          const v3.CheckInsData(
+            id: 1,
+            day: '2026-11-18',
+            level: 4,
+            emotion: 'happy',
+            note: 'Good walk',
+            createdAt: created,
+            updatedAt: created,
+          ),
+        ]);
+        expect(await newDb.select(newDb.checkInTags).get(), [
+          const v3.CheckInTagsData(checkInId: 1, tagId: 'work'),
+        ]);
+        expect(await newDb.select(newDb.habits).get(), [
+          const v3.HabitsData(
+            id: 1,
+            title: 'Drink water',
+            timeOfDay: 'morning',
+            repeatDays: '1,3,5',
+            archived: 0,
+            sortOrder: 0,
+            createdAt: created,
+          ),
+          const v3.HabitsData(
+            id: 2,
+            title: 'Stretch',
+            timeOfDay: 'evening',
+            repeatDays: '1,2,3,4,5,6,7',
+            archived: 1,
+            sortOrder: 0,
+            createdAt: created,
+          ),
+        ]);
+        expect(await newDb.select(newDb.habitLog).get(), [
+          const v3.HabitLogData(
+            habitId: 1,
+            day: '2026-11-18',
+            tickedAt: created,
+          ),
+          const v3.HabitLogData(
+            habitId: 2,
+            day: '2026-11-18',
+            tickedAt: created + 60,
+          ),
+        ]);
+        expect(await newDb.select(newDb.energyLedger).get(), isEmpty);
+      },
+    );
+  });
+
+  // A v1 install skips a version: its check-ins must still reach v3.
+  test('migration from v1 to v3 keeps check-ins', () async {
+    const created = 1795000000;
+
+    await verifier.testWithDataIntegrity(
+      oldVersion: 1,
+      newVersion: 3,
+      createOld: v1.DatabaseAtV1.new,
+      createNew: v3.DatabaseAtV3.new,
+      openTestedDatabase: AppDatabase.new,
+      createItems: (batch, oldDb) {
+        batch.insertAll(oldDb.checkIns, [
+          const v1.CheckInsData(
+            id: 1,
+            day: '2026-11-18',
+            level: 2,
+            createdAt: created,
+            updatedAt: created,
+          ),
+        ]);
+      },
+      validateItems: (newDb) async {
+        expect(await newDb.select(newDb.checkIns).get(), [
+          const v3.CheckInsData(
+            id: 1,
+            day: '2026-11-18',
+            level: 2,
+            createdAt: created,
+            updatedAt: created,
+          ),
+        ]);
+        expect(await newDb.select(newDb.habits).get(), isEmpty);
+        expect(await newDb.select(newDb.energyLedger).get(), isEmpty);
       },
     );
   });
