@@ -1,4 +1,4 @@
-import 'package:flutter/widgets.dart';
+import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../data/habit/habit.dart';
@@ -18,12 +18,21 @@ abstract final class HabitRoutes {
   static String edit(int id) => '/habits/$id/edit';
 
   /// Opens the Add Habit suggestions screen.
-  static Future<bool?> openAdd(BuildContext context) =>
-      context.push<bool>(add);
+  static Future<bool?> openAdd(BuildContext context) {
+    _hideSnackBar(context);
+    return context.push<bool>(add);
+  }
 
   /// Opens the pre-filled Habit setup screen to edit or delete [habit].
-  static Future<bool?> openEdit(BuildContext context, Habit habit) =>
-      context.push<bool>(edit(habit.id), extra: habit);
+  static Future<bool?> openEdit(BuildContext context, Habit habit) {
+    _hideSnackBar(context);
+    return context.push<bool>(edit(habit.id), extra: habit);
+  }
+
+  /// The "Nice, done" snackbar belongs to the Habit list, so it must not
+  /// follow the User onto Add or Edit and cover their buttons.
+  static void _hideSnackBar(BuildContext context) =>
+      ScaffoldMessenger.maybeOf(context)?.hideCurrentSnackBar();
 
   /// The top-level routes to register in `lib/app/router.dart`.
   static List<GoRoute> routes() => [

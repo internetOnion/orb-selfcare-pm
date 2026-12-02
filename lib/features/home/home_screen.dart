@@ -52,7 +52,11 @@ class HomeScreen extends ConsumerWidget {
     final profile = ref.watch(profileProvider).value ?? Profile.empty;
     final today = ref.watch(todayCheckInProvider).value;
     final pose = PigPose.forLevel(today?.level);
-    void openCheckIn() => context.push(CheckInRoutes.path);
+    void openCheckIn() {
+      // The Habit "Nice, done" snackbar must not follow the User onto it.
+      ScaffoldMessenger.maybeOf(context)?.hideCurrentSnackBar();
+      context.push(CheckInRoutes.path);
+    }
 
     return Scaffold(
       body: SafeArea(

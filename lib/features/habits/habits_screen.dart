@@ -189,6 +189,9 @@ class _TodayHabitsListState extends ConsumerState<TodayHabitsList>
       SnackBar(
         content: const Text(HabitsCopy.tickedSnackbar),
         duration: const Duration(seconds: 4),
+        // An action makes a snackbar persist by default. Time out unless
+        // TalkBack or accessible navigation is on, so it stays long enough.
+        persist: MediaQuery.accessibleNavigationOf(context),
         action: SnackBarAction(
           label: HabitsCopy.undo,
           onPressed: () {
