@@ -9,6 +9,8 @@ import '../features/habits/habit_routes.dart';
 import '../features/habits/habits_screen.dart';
 import '../features/home/home_screen.dart';
 import '../features/onboarding/onboarding_routes.dart';
+import '../features/space/space_routes.dart';
+import '../features/space/space_screen.dart';
 import 'first_launch.dart';
 import 'shell/coming_soon_screen.dart';
 import 'shell/orb_tab.dart';
@@ -63,13 +65,7 @@ GoRouter createRouter({
             TabShell(navigationShell: navigationShell),
         branches: [
           _branch(OrbTab.home, (_, _) => const HomeScreen()),
-          _branch(
-            OrbTab.space,
-            (_, _) => const ComingSoonScreen(
-              title: 'Space',
-              message: 'A calm corner to breathe and reflect is on its way.',
-            ),
-          ),
+          _branch(OrbTab.space, (_, _) => const SpaceScreen()),
           _branch(OrbTab.habits, (_, _) => const HabitsScreen()),
           _branch(
             OrbTab.profile,
@@ -85,6 +81,7 @@ GoRouter createRouter({
       OnboardingRoutes.route(),
       GoRoute(path: '/check-in', builder: (_, _) => const CheckInScreen()),
       ...HabitRoutes.routes(),
+      ...SpaceRoutes.routes(),
       GoRoute(
         path: '/theme-preview',
         builder: (_, _) => const ThemePreviewScreen(),
