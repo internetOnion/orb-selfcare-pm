@@ -512,6 +512,10 @@ abstract final class ExerciseIntroCopy {
   /// The info button that opens and closes the "why it helps" text.
   static const whyItHelps = 'Why it helps';
 
+  /// What TalkBack reads for the info button, e.g. "Why it helps, expanded".
+  static String whyItHelpsSemantics({required bool expanded}) =>
+      '$whyItHelps, ${expanded ? 'expanded' : 'collapsed'}';
+
   static const start = 'Start';
 
   /// Under Start while it is disabled, until the Exercise frame exists.

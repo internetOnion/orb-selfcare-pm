@@ -87,6 +87,17 @@ void main() {
         'About 5 minutes',
       );
     });
+
+    test('TalkBack reads whether "Why it helps" is open', () {
+      expect(
+        ExerciseIntroCopy.whyItHelpsSemantics(expanded: true),
+        'Why it helps, expanded',
+      );
+      expect(
+        ExerciseIntroCopy.whyItHelpsSemantics(expanded: false),
+        'Why it helps, collapsed',
+      );
+    });
   });
 
   group('HabitsCopy TalkBack labels (#63)', () {

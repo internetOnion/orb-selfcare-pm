@@ -54,6 +54,23 @@ void main() {
     sub.close();
   });
 
+  test('closing the intro and opening it again keeps it closed', () async {
+    final container = ProviderContainer();
+    addTearDown(container.dispose);
+    final provider = whyItHelpsOpensByItselfProvider(breathing);
+
+    final first = container.listen(provider, (_, _) {});
+    expect(await container.read(provider.future), isTrue);
+
+    // Leaving the intro: nothing watches the provider, so it is disposed.
+    first.close();
+    await container.pump();
+
+    final second = container.listen(provider, (_, _) {});
+    expect(await container.read(provider.future), isFalse);
+    second.close();
+  });
+
   test('a seen flag from before a restart is kept', () async {
     SharedPreferences.setMockInitialValues({
       'exercise.whyItHelpsSeen.$breathing': true,

@@ -154,7 +154,14 @@ class _WhyItHelps extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Semantics(
+          container: true,
+          button: true,
           expanded: open,
+          // Flutter's Android bridge drops the expanded flag, so the state
+          // is also in the label.
+          label: ExerciseIntroCopy.whyItHelpsSemantics(expanded: open),
+          excludeSemantics: true,
+          onTap: onToggle,
           child: TextButton(
             key: const ValueKey('why-it-helps'),
             onPressed: onToggle,
