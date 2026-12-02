@@ -259,9 +259,9 @@ class _HabitSetupScreenState extends ConsumerState<HabitSetupScreen> {
       );
       if (!mounted) return;
       setState(() => _saving = false);
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text(HabitSetupCopy.saveFailed)),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text(HabitSetupCopy.saveFailed)));
     }
   }
 
@@ -286,9 +286,9 @@ class _HabitSetupScreenState extends ConsumerState<HabitSetupScreen> {
       );
       if (!mounted) return;
       setState(() => _saving = false);
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text(HabitSetupCopy.saveFailed)),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text(HabitSetupCopy.saveFailed)));
     }
   }
 
@@ -320,8 +320,7 @@ class _HabitSetupScreenState extends ConsumerState<HabitSetupScreen> {
     final text = Theme.of(context).textTheme;
     final activeCount = ref.watch(activeHabitsProvider).value?.length ?? 0;
     final showOverLimit =
-        !_saving &&
-        isOverGentleHabitLimit(activeCount, isEditing: _isEditing);
+        !_saving && isOverGentleHabitLimit(activeCount, isEditing: _isEditing);
     final repeatChangedInEdit =
         _editingHabit != null && !sameWeekdays(_repeatDays, _initialRepeatDays);
 
@@ -521,9 +520,8 @@ class _SectionLabel extends StatelessWidget {
       header: true,
       child: Text(
         label,
-        style: Theme.of(
-          context,
-        ).textTheme.titleMedium?.copyWith(color: OrbColors.ink),
+        style: Theme.of(context).textTheme.titleMedium
+            ?.copyWith(color: OrbColors.ink),
       ),
     );
   }
@@ -558,9 +556,8 @@ class _GentleNoteBanner extends StatelessWidget {
           Expanded(
             child: Text(
               text,
-              style: Theme.of(
-                context,
-              ).textTheme.bodyMedium?.copyWith(color: OrbColors.ink),
+              style: Theme.of(context).textTheme.bodyMedium
+                  ?.copyWith(color: OrbColors.ink),
             ),
           ),
         ],
@@ -838,24 +835,63 @@ class _IconChoice extends StatelessWidget {
       label: HabitIconCopy.name(icon),
       excludeSemantics: true,
       onTap: onTap,
-      child: Material(
-        color: selected ? OrbColors.primary : OrbColors.mist,
-        // Filled when selected, like the weekday chips: a change in
-        // lightness, not only in hue. TalkBack reads the selected state.
-        shape: const CircleBorder(),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          key: ValueKey('habit-icon-${icon.name}'),
-          onTap: onTap,
-          child: SizedBox(
-            width: OrbSizes.touchTarget,
-            height: OrbSizes.touchTarget,
-            child: Icon(
-              habitIconData(icon),
-              color: selected ? OrbColors.surface : OrbColors.primary,
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          Material(
+            color: selected ? OrbColors.primary : OrbColors.mist,
+            // Filled when selected, like the weekday chips, and a check
+            // badge too, so the state is never shown by colour alone.
+            shape: const CircleBorder(),
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              key: ValueKey('habit-icon-${icon.name}'),
+              onTap: onTap,
+              child: SizedBox(
+                width: OrbSizes.touchTarget,
+                height: OrbSizes.touchTarget,
+                child: Icon(
+                  habitIconData(icon),
+                  color: selected ? OrbColors.surface : OrbColors.primary,
+                ),
+              ),
             ),
           ),
+          if (selected)
+            const Positioned(
+              right: OrbSizes.selectedBadgeOffset,
+              bottom: OrbSizes.selectedBadgeOffset,
+              // Decoration only: the selected state is already announced.
+              child: ExcludeSemantics(
+                child: IgnorePointer(child: _CheckBadge()),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _CheckBadge extends StatelessWidget {
+  const _CheckBadge();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: OrbSizes.selectedBadge,
+      height: OrbSizes.selectedBadge,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: OrbColors.primary,
+        border: Border.all(
+          color: OrbColors.surface,
+          width: OrbSizes.selectedBadgeBorder,
         ),
+      ),
+      child: const Icon(
+        Icons.check,
+        size: OrbSizes.selectedBadgeIcon,
+        color: OrbColors.surface,
       ),
     );
   }
