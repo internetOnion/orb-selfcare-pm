@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -6,6 +8,8 @@ import 'package:go_router/go_router.dart';
 import '../../app/theme/tokens.dart';
 import '../../data/habit/habit_repository.dart';
 import '../../shared/copy.dart';
+import '../../shared/habit_icon_data.dart';
+import '../../shared/need_icon.dart';
 import 'habit_repeat.dart';
 import 'habit_row_actions.dart';
 import 'habit_suggestions.dart';
@@ -50,8 +54,12 @@ class _HabitSetupScreenState extends ConsumerState<HabitSetupScreen> {
   late String _initialTitle;
   late HabitTime _initialTime;
   late Set<int> _initialRepeatDays;
+  Need? _initialNeed;
+  HabitIcon _initialIcon = HabitIcon.fallback;
 
   late HabitTime _time;
+  Need? _need;
+  HabitIcon _icon = HabitIcon.fallback;
   late Set<int> _repeatDays;
   late RepeatPreset _preset;
 
@@ -70,6 +78,10 @@ class _HabitSetupScreenState extends ConsumerState<HabitSetupScreen> {
       currentTitle: _title.text,
       currentTime: _time,
       currentRepeatDays: _repeatDays,
+      initialNeed: _initialNeed,
+      currentNeed: _need,
+      initialIcon: _initialIcon,
+      currentIcon: _icon,
     );
   }
 
@@ -105,6 +117,8 @@ class _HabitSetupScreenState extends ConsumerState<HabitSetupScreen> {
       _time = suggestion.defaultTime;
       _repeatDays = {...suggestion.defaultRepeatDays};
       _preset = repeatPresetFor(_repeatDays);
+      _initialIcon = suggestion.icon;
+      _icon = suggestion.icon;
     } else {
       _initialTitle = '';
       _initialTime = HabitTime.anytime;
@@ -124,6 +138,10 @@ class _HabitSetupScreenState extends ConsumerState<HabitSetupScreen> {
     _time = habit.time;
     _repeatDays = {...habit.repeatDays};
     _preset = repeatPresetFor(habit.repeatDays);
+    _initialNeed = habit.need;
+    _need = habit.need;
+    _initialIcon = habit.icon;
+    _icon = habit.icon;
   }
 
   Future<void> _loadHabit(int id) async {
@@ -217,12 +235,17 @@ class _HabitSetupScreenState extends ConsumerState<HabitSetupScreen> {
           title: cleanTitle,
           time: _time,
           repeatDays: _repeatDays,
+          need: _need,
+          clearNeed: _need == null,
+          icon: _icon,
         );
       } else {
         await repo.add(
           title: cleanTitle,
           time: _time,
           repeatDays: _repeatDays,
+          need: _need,
+          icon: _icon,
         );
       }
       if (!mounted) return;
@@ -238,9 +261,9 @@ class _HabitSetupScreenState extends ConsumerState<HabitSetupScreen> {
       );
       if (!mounted) return;
       setState(() => _saving = false);
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text(HabitSetupCopy.saveFailed)),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text(HabitSetupCopy.saveFailed)));
     }
   }
 
@@ -265,9 +288,9 @@ class _HabitSetupScreenState extends ConsumerState<HabitSetupScreen> {
       );
       if (!mounted) return;
       setState(() => _saving = false);
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text(HabitSetupCopy.saveFailed)),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text(HabitSetupCopy.saveFailed)));
     }
   }
 
@@ -299,8 +322,7 @@ class _HabitSetupScreenState extends ConsumerState<HabitSetupScreen> {
     final text = Theme.of(context).textTheme;
     final activeCount = ref.watch(activeHabitsProvider).value?.length ?? 0;
     final showOverLimit =
-        !_saving &&
-        isOverGentleHabitLimit(activeCount, isEditing: _isEditing);
+        !_saving && isOverGentleHabitLimit(activeCount, isEditing: _isEditing);
     final repeatChangedInEdit =
         _editingHabit != null && !sameWeekdays(_repeatDays, _initialRepeatDays);
 
@@ -416,6 +438,29 @@ class _HabitSetupScreenState extends ConsumerState<HabitSetupScreen> {
                               onSelected: (time) =>
                                   setState(() => _time = time),
                             ),
+                            const SizedBox(height: OrbSpacing.xl),
+                            _SectionLabel(HabitSetupCopy.needLabel),
+                            const SizedBox(height: OrbSpacing.xs),
+                            Text(
+                              HabitSetupCopy.needHelp,
+                              style: text.bodySmall?.copyWith(
+                                color: OrbColors.textSecondary,
+                              ),
+                            ),
+                            const SizedBox(height: OrbSpacing.sm),
+                            _NeedPicker(
+                              selected: _need,
+                              onSelected: (need) =>
+                                  setState(() => _need = need),
+                            ),
+                            const SizedBox(height: OrbSpacing.xl),
+                            _SectionLabel(HabitSetupCopy.iconLabel),
+                            const SizedBox(height: OrbSpacing.sm),
+                            _IconPicker(
+                              selected: _icon,
+                              onSelected: (icon) =>
+                                  setState(() => _icon = icon),
+                            ),
                           ],
                         ),
                       ),
@@ -477,9 +522,8 @@ class _SectionLabel extends StatelessWidget {
       header: true,
       child: Text(
         label,
-        style: Theme.of(
-          context,
-        ).textTheme.titleMedium?.copyWith(color: OrbColors.ink),
+        style: Theme.of(context).textTheme.titleMedium
+            ?.copyWith(color: OrbColors.ink),
       ),
     );
   }
@@ -514,9 +558,8 @@ class _GentleNoteBanner extends StatelessWidget {
           Expanded(
             child: Text(
               text,
-              style: Theme.of(
-                context,
-              ).textTheme.bodyMedium?.copyWith(color: OrbColors.ink),
+              style: Theme.of(context).textTheme.bodyMedium
+                  ?.copyWith(color: OrbColors.ink),
             ),
           ),
         ],
@@ -641,7 +684,10 @@ class _WeekdayChip extends StatelessWidget {
           key: ValueKey('weekday-$day'),
           onTap: onTap,
           child: ConstrainedBox(
-            constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+            constraints: const BoxConstraints(
+              minWidth: OrbSizes.touchTarget,
+              minHeight: OrbSizes.touchTarget,
+            ),
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: OrbSpacing.md),
               child: Center(
@@ -690,6 +736,197 @@ class _TimeOfDayPicker extends StatelessWidget {
               materialTapTargetSize: MaterialTapTargetSize.padded,
             ),
         ],
+      ),
+    );
+  }
+}
+
+/// The six Needs, plus None (#60). A Habit doesn't have to have a Need.
+class _NeedPicker extends StatelessWidget {
+  const _NeedPicker({required this.selected, required this.onSelected});
+
+  final Need? selected;
+  final ValueChanged<Need?> onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(OrbSpacing.lg),
+      decoration: BoxDecoration(
+        color: OrbColors.surface,
+        borderRadius: BorderRadius.circular(OrbRadii.lg),
+        border: Border.all(color: OrbColors.border),
+      ),
+      child: Wrap(
+        spacing: OrbSpacing.sm,
+        runSpacing: OrbSpacing.sm,
+        children: [
+          ChoiceChip(
+            key: const ValueKey('habit-need-none'),
+            label: const Text(HabitSetupCopy.needNone),
+            selected: selected == null,
+            onSelected: (_) => onSelected(null),
+            materialTapTargetSize: MaterialTapTargetSize.padded,
+          ),
+          for (final need in Need.values)
+            ChoiceChip(
+              key: ValueKey('habit-need-${need.name}'),
+              // The avatar gives way to a check mark when selected, so the
+              // choice isn't shown by colour alone.
+              avatar: Icon(needIcon(need), color: OrbColors.primary),
+              label: Text(NeedCopy.name(need)),
+              selected: selected == need,
+              onSelected: (_) => onSelected(need),
+              materialTapTargetSize: MaterialTapTargetSize.padded,
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Every [HabitIcon] as a 48dp choice (#60).
+class _IconPicker extends StatelessWidget {
+  const _IconPicker({required this.selected, required this.onSelected});
+
+  final HabitIcon selected;
+  final ValueChanged<HabitIcon> onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(OrbSpacing.md),
+      decoration: BoxDecoration(
+        color: OrbColors.surface,
+        borderRadius: BorderRadius.circular(OrbRadii.lg),
+        border: Border.all(color: OrbColors.border),
+      ),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          // As many 48dp circles as fit with at least the minimum gap, then
+          // the leftover width is shared evenly between the columns, so the
+          // first circle meets the left padding and the last the right.
+          const size = OrbSizes.touchTarget;
+          const minGap = OrbSpacing.xs;
+          final width = constraints.maxWidth;
+          final columns = math.max(
+            1,
+            ((width + minGap) / (size + minGap)).floor(),
+          );
+          final gap = columns > 1
+              ? math.max(minGap, (width - columns * size) / (columns - 1))
+              : minGap;
+          // Rows stay close together even when the columns are far apart.
+          final rowGap = math.min(gap, OrbSpacing.lg);
+          final icons = HabitIcon.values;
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              for (var start = 0; start < icons.length; start += columns) ...[
+                if (start > 0) SizedBox(height: rowGap),
+                // The last row is shorter and starts at the same columns.
+                Row(
+                  children: [
+                    for (
+                      var i = start;
+                      i < math.min(start + columns, icons.length);
+                      i++
+                    ) ...[
+                      if (i > start) SizedBox(width: gap),
+                      _IconChoice(
+                        icon: icons[i],
+                        selected: icons[i] == selected,
+                        onTap: () => onSelected(icons[i]),
+                      ),
+                    ],
+                  ],
+                ),
+              ],
+            ],
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _IconChoice extends StatelessWidget {
+  const _IconChoice({
+    required this.icon,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final HabitIcon icon;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      selected: selected,
+      inMutuallyExclusiveGroup: true,
+      label: HabitIconCopy.name(icon),
+      excludeSemantics: true,
+      onTap: onTap,
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          Material(
+            color: selected ? OrbColors.primary : OrbColors.mist,
+            // Filled when selected, like the weekday chips, and a check
+            // badge too, so the state is never shown by colour alone.
+            shape: const CircleBorder(),
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              key: ValueKey('habit-icon-${icon.name}'),
+              onTap: onTap,
+              child: SizedBox(
+                width: OrbSizes.touchTarget,
+                height: OrbSizes.touchTarget,
+                child: Icon(
+                  habitIconData(icon),
+                  color: selected ? OrbColors.surface : OrbColors.primary,
+                ),
+              ),
+            ),
+          ),
+          if (selected)
+            const Positioned(
+              right: OrbSizes.selectedBadgeOffset,
+              bottom: OrbSizes.selectedBadgeOffset,
+              // Decoration only: the selected state is already announced.
+              child: ExcludeSemantics(
+                child: IgnorePointer(child: _CheckBadge()),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _CheckBadge extends StatelessWidget {
+  const _CheckBadge();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: OrbSizes.selectedBadge,
+      height: OrbSizes.selectedBadge,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: OrbColors.primary,
+        border: Border.all(
+          color: OrbColors.surface,
+          width: OrbSizes.selectedBadgeBorder,
+        ),
+      ),
+      child: const Icon(
+        Icons.check,
+        size: OrbSizes.selectedBadgeIcon,
+        color: OrbColors.surface,
       ),
     );
   }

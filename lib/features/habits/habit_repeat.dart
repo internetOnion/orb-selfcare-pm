@@ -99,10 +99,16 @@ bool hasUnsavedHabitChanges({
   required String currentTitle,
   required HabitTime currentTime,
   required Set<int> currentRepeatDays,
+  Need? initialNeed,
+  Need? currentNeed,
+  HabitIcon initialIcon = HabitIcon.fallback,
+  HabitIcon currentIcon = HabitIcon.fallback,
 }) {
   return currentTitle.trim() != initialTitle.trim() ||
       currentTime != initialTime ||
-      !sameWeekdays(currentRepeatDays, initialRepeatDays);
+      !sameWeekdays(currentRepeatDays, initialRepeatDays) ||
+      currentNeed != initialNeed ||
+      currentIcon != initialIcon;
 }
 
 /// Short human-readable summary of [days], e.g. "Every day", "Weekdays", or

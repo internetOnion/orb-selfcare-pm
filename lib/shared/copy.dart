@@ -6,7 +6,6 @@
 library;
 
 import '../app/theme/tokens.dart';
-import '../data/exercise/need.dart';
 import '../data/habit/habit.dart';
 import '../data/profile/profile.dart';
 import '../features/check_in/mood_level.dart';
@@ -438,6 +437,12 @@ abstract final class HabitSetupCopy {
   static const timeLabel = 'Time of day';
   static const timeName = HabitsCopy.timeName;
 
+  // Need and icon (#60)
+  static const needLabel = 'Need';
+  static const needHelp = 'Optional: what this Habit helps you with.';
+  static const needNone = 'None';
+  static const iconLabel = 'Icon';
+
   /// Shown softly when the user has reached or passed [limit] active Habits —
   /// never a block.
   static String overLimitNote(
@@ -472,6 +477,48 @@ abstract final class HabitSetupCopy {
   static const cancel = 'Cancel';
   static const deleteConfirm = 'Delete';
   static const habitNotFound = 'That Habit could not be found.';
+}
+
+/// The TalkBack name of each Habit icon in the icon picker (#60).
+abstract final class HabitIconCopy {
+  static String name(HabitIcon icon) => switch (icon) {
+    HabitIcon.sparkle => 'Sparkle',
+    HabitIcon.water => 'Water drop',
+    HabitIcon.meal => 'Plate and cutlery',
+    HabitIcon.tea => 'Cup of tea',
+    HabitIcon.cooking => 'Cooking pot',
+    HabitIcon.sun => 'Sun',
+    HabitIcon.moon => 'Moon',
+    HabitIcon.bed => 'Bed',
+    HabitIcon.shower => 'Shower',
+    HabitIcon.breath => 'Breath of air',
+    HabitIcon.calmPose => 'Sitting calmly',
+    HabitIcon.flower => 'Lotus flower',
+    HabitIcon.leaf => 'Leaf',
+    HabitIcon.park => 'Tree',
+    HabitIcon.walk => 'Walking',
+    HabitIcon.run => 'Running',
+    HabitIcon.stretch => 'Stretching',
+    HabitIcon.weights => 'Weights',
+    HabitIcon.heart => 'Heart',
+    HabitIcon.smile => 'Smile',
+    HabitIcon.kindness => 'Giving hands',
+    HabitIcon.friends => 'Friends',
+    HabitIcon.family => 'Family',
+    HabitIcon.call => 'Phone call',
+    HabitIcon.message => 'Message',
+    HabitIcon.pet => 'Paw print',
+    HabitIcon.book => 'Book',
+    HabitIcon.study => 'Graduation cap',
+    HabitIcon.notes => 'Notes',
+    HabitIcon.idea => 'Light bulb',
+    HabitIcon.music => 'Music note',
+    HabitIcon.art => 'Paint palette',
+    HabitIcon.tidy => 'Tidying up',
+    HabitIcon.checklist => 'Checklist',
+    HabitIcon.phoneAway => 'Phone away',
+    HabitIcon.star => 'Star',
+  };
 }
 
 /// Text for the Space tab (#42).

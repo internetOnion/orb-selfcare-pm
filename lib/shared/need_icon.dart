@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../data/exercise/need.dart';
+import '../data/exercise/need.dart';
 
 /// The icon shown with each Need.
 IconData needIcon(Need need) => switch (need) {

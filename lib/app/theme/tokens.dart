@@ -110,4 +110,22 @@ abstract final class OrbRadii {
 abstract final class OrbSizes {
   /// The round badge holding an icon at the start of a Home card.
   static const double iconBadge = 44;
+
+  /// The smallest touch target: 48dp, Material and Android's minimum.
+  static const double touchTarget = 48;
+
+  /// A small icon at the start of a list row, such as a Habit's icon.
+  static const double rowIcon = 20;
+
+  /// The check-mark badge on a selected choice, border included.
+  static const double selectedBadge = 20;
+
+  /// The check glyph inside a [selectedBadge].
+  static const double selectedBadgeIcon = 12;
+
+  /// The surface-coloured ring around a [selectedBadge].
+  static const double selectedBadgeBorder = 2;
+
+  /// How far a [selectedBadge] sits past the corner of its choice.
+  static const double selectedBadgeOffset = -2;
 }

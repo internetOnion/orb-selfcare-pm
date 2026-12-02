@@ -6,7 +6,7 @@ import '../../data/exercise/exercise_catalogue.dart';
 import '../../data/exercise/need.dart';
 import '../../shared/copy.dart';
 import 'exercise_card.dart';
-import 'need_icon.dart';
+import '../../shared/need_icon.dart';
 import 'space_routes.dart';
 
 /// A Need's page (#43): its name, a short description of what its

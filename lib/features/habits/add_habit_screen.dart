@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../app/theme/tokens.dart';
 import '../../data/habit/habit_repository.dart';
 import '../../shared/copy.dart';
+import '../../shared/habit_icon_data.dart';
 import 'habit_repeat.dart';
 import 'habit_routes.dart';
 import 'habit_suggestions.dart';
@@ -261,9 +262,9 @@ class _SuggestionRow extends StatelessWidget {
                   shape: BoxShape.circle,
                 ),
                 child: Icon(
-                  suggestion.icon,
+                  habitIconData(suggestion.icon),
                   color: OrbColors.primary,
-                  size: 20,
+                  size: OrbSizes.rowIcon,
                 ),
               ),
               const SizedBox(width: OrbSpacing.md),

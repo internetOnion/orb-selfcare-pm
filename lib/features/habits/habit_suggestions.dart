@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
 
 import '../../data/habit/habit.dart';
 import '../../shared/copy.dart';
@@ -18,7 +18,9 @@ class HabitSuggestion {
   final String id;
   final String title;
   final HabitTime defaultTime;
-  final IconData icon;
+
+  /// Pre-selected in the icon picker (#60).
+  final HabitIcon icon;
   final Set<int> defaultRepeatDays;
 }
 
@@ -29,48 +31,48 @@ const suggestedHabits = <HabitSuggestion>[
     id: 'water',
     title: HabitSetupCopy.suggestionWater,
     defaultTime: HabitTime.morning,
-    icon: Icons.water_drop_outlined,
+    icon: HabitIcon.water,
   ),
   HabitSuggestion(
     id: 'outside',
     title: HabitSetupCopy.suggestionOutside,
     defaultTime: HabitTime.afternoon,
-    icon: Icons.wb_sunny_outlined,
+    icon: HabitIcon.sun,
   ),
   HabitSuggestion(
     id: 'phone-away',
     title: HabitSetupCopy.suggestionPhoneAway,
     defaultTime: HabitTime.evening,
-    icon: Icons.bedtime_outlined,
+    icon: HabitIcon.phoneAway,
   ),
   HabitSuggestion(
     id: 'stretch',
     title: HabitSetupCopy.suggestionStretch,
     defaultTime: HabitTime.morning,
-    icon: Icons.self_improvement_outlined,
+    icon: HabitIcon.stretch,
   ),
   HabitSuggestion(
     id: 'meal',
     title: HabitSetupCopy.suggestionMeal,
     defaultTime: HabitTime.afternoon,
-    icon: Icons.restaurant_outlined,
+    icon: HabitIcon.meal,
   ),
   HabitSuggestion(
     id: 'breaths',
     title: HabitSetupCopy.suggestionBreaths,
     defaultTime: HabitTime.anytime,
-    icon: Icons.air_rounded,
+    icon: HabitIcon.breath,
   ),
   HabitSuggestion(
     id: 'good-thing',
     title: HabitSetupCopy.suggestionGoodThing,
     defaultTime: HabitTime.evening,
-    icon: Icons.edit_note_rounded,
+    icon: HabitIcon.notes,
   ),
   HabitSuggestion(
     id: 'message',
     title: HabitSetupCopy.suggestionMessage,
     defaultTime: HabitTime.anytime,
-    icon: Icons.chat_bubble_outline_rounded,
+    icon: HabitIcon.message,
   ),
 ];

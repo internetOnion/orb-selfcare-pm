@@ -7,7 +7,7 @@ import '../../data/exercise/exercise_catalogue.dart';
 import '../../data/exercise/why_it_helps.dart';
 import '../../shared/copy.dart';
 import 'exercise_card.dart';
-import 'need_icon.dart';
+import '../../shared/need_icon.dart';
 
 /// An Exercise's intro (#43): its Need, title, length, short intro and
 /// Start.

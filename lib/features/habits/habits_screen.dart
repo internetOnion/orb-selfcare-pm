@@ -8,6 +8,7 @@ import '../../app/theme/tokens.dart';
 import '../../data/check_in/check_in_repository.dart' show clockProvider;
 import '../../data/habit/habit_repository.dart';
 import '../../shared/copy.dart';
+import '../../shared/habit_icon_data.dart';
 import 'habit_routes.dart';
 import 'habit_row_actions.dart';
 
@@ -575,6 +576,16 @@ class _HabitRow extends StatelessWidget {
                     children: [
                       _TickIndicator(ticked: ticked),
                       const SizedBox(width: OrbSpacing.md),
+                      // Decorative: the row's TalkBack label already names
+                      // the Habit.
+                      Icon(
+                        habitIconData(item.habit.icon),
+                        size: OrbSizes.rowIcon,
+                        color: ticked
+                            ? OrbColors.textSecondary
+                            : OrbColors.primary,
+                      ),
+                      const SizedBox(width: OrbSpacing.sm),
                       Expanded(
                         child: Text(
                           item.habit.title,

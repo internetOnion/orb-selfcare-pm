@@ -9,3 +9,5 @@ Kind messages (PMG6-82): with no Habits, "Start small" and an Add button; with H
 Today's Habits on Home (#63): `home_habits_section.dart` puts a "Habits 2 of 5" heading with an Add button above the same `TodayHabitsList` the Habits tab uses, so grouping, tick and untick, the Undo snackbar and the kind messages behave the same in both places. It replaces the "Habits left today" card (PMG6-84). The "2 of 5" comes from `todayHabitProgressProvider`.
 
 The open part of the day comes from `currentHabitTimeProvider`, which moves on at 12:00, 17:00 and midnight and on app resume. When it changes, the list opens the new part of the day and closes the others. Until then, groups the User opened stay open, even after scrolling far away on Home.
+
+Need and icon (#60): the setup screen has a Need picker (None or one of the six Needs) and an icon picker with every `HabitIcon`. A suggestion pre-selects its icon. Each row on the Habits tab and Home shows the Habit's icon, decorative for TalkBack since the row already reads its name.

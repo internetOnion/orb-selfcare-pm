@@ -125,6 +125,31 @@ void main() {
         isTrue,
       );
     });
+
+    test('hasUnsavedHabitChanges detects Need or icon edits (#60)', () {
+      bool changed({
+        Need? initialNeed,
+        Need? currentNeed,
+        HabitIcon initialIcon = HabitIcon.fallback,
+        HabitIcon currentIcon = HabitIcon.fallback,
+      }) => hasUnsavedHabitChanges(
+        initialTitle: 'Walk',
+        initialTime: HabitTime.morning,
+        initialRepeatDays: everyDayWeekdays,
+        currentTitle: 'Walk',
+        currentTime: HabitTime.morning,
+        currentRepeatDays: everyDayWeekdays,
+        initialNeed: initialNeed,
+        currentNeed: currentNeed,
+        initialIcon: initialIcon,
+        currentIcon: currentIcon,
+      );
+
+      expect(changed(initialNeed: Need.move, currentNeed: Need.move), isFalse);
+      expect(changed(currentNeed: Need.move), isTrue);
+      expect(changed(initialNeed: Need.move), isTrue);
+      expect(changed(currentIcon: HabitIcon.walk), isTrue);
+    });
   });
 
   group('suggestedHabits (PMG6-79)', () {

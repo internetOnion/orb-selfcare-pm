@@ -40,9 +40,17 @@ class _FakeHabitRepository extends HabitRepository {
     required String title,
     required HabitTime time,
     required Set<int> repeatDays,
+    Need? need,
+    HabitIcon icon = HabitIcon.fallback,
   }) async {
     if (addGate != null) await addGate!.future;
-    return super.add(title: title, time: time, repeatDays: repeatDays);
+    return super.add(
+      title: title,
+      time: time,
+      repeatDays: repeatDays,
+      need: need,
+      icon: icon,
+    );
   }
 
   @override
