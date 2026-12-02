@@ -155,8 +155,10 @@ class _MenuRow extends StatelessWidget {
               const SizedBox(width: OrbSpacing.md),
               Text(
                 label,
-                style: Theme.of(context).textTheme.bodyLarge
-                    ?.copyWith(color: color, fontWeight: FontWeight.w500),
+                style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                  color: color,
+                  fontWeight: FontWeight.w500,
+                ),
               ),
             ],
           ),

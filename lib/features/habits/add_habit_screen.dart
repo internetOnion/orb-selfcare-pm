@@ -148,7 +148,9 @@ class _AddHabitScreenState extends ConsumerState<AddHabitScreen> {
                     if (i > 0) const Divider(indent: OrbSpacing.lg),
                     _SuggestionRow(
                       suggestion: suggestedHabits[i],
-                      onTap: () => _openSetup(suggestion: suggestedHabits[i]),
+                      onTap: () => _openSetup(
+                        suggestion: suggestedHabits[i],
+                      ),
                     ),
                   ],
                 ],

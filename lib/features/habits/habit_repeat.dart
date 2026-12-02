@@ -58,9 +58,7 @@ Set<int> daysForPreset(RepeatPreset preset, {Set<int>? current}) {
     RepeatPreset.everyDay => {...everyDayWeekdays},
     RepeatPreset.weekdays => {...weekdayOnlyDays},
     RepeatPreset.custom =>
-      current != null && current.isNotEmpty
-          ? {...current}
-          : {...everyDayWeekdays},
+      current != null && current.isNotEmpty ? {...current} : {...everyDayWeekdays},
   };
 }
 
@@ -91,9 +89,7 @@ String? validHabitTitle(String raw) {
 /// put the user over 8. When editing an existing Habit, the count does not
 /// grow, so the note shows only when already over 8.
 bool isOverGentleHabitLimit(int activeCount, {required bool isEditing}) =>
-    isEditing
-    ? activeCount > gentleHabitLimit
-    : activeCount >= gentleHabitLimit;
+    isEditing ? activeCount > gentleHabitLimit : activeCount >= gentleHabitLimit;
 
 /// Whether the setup form differs from its initial values (PMG6-80).
 bool hasUnsavedHabitChanges({

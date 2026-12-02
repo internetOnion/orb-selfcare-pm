@@ -259,9 +259,9 @@ class _HabitSetupScreenState extends ConsumerState<HabitSetupScreen> {
       );
       if (!mounted) return;
       setState(() => _saving = false);
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text(HabitSetupCopy.saveFailed)));
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text(HabitSetupCopy.saveFailed)),
+      );
     }
   }
 
@@ -286,9 +286,9 @@ class _HabitSetupScreenState extends ConsumerState<HabitSetupScreen> {
       );
       if (!mounted) return;
       setState(() => _saving = false);
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text(HabitSetupCopy.saveFailed)));
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text(HabitSetupCopy.saveFailed)),
+      );
     }
   }
 
@@ -320,7 +320,8 @@ class _HabitSetupScreenState extends ConsumerState<HabitSetupScreen> {
     final text = Theme.of(context).textTheme;
     final activeCount = ref.watch(activeHabitsProvider).value?.length ?? 0;
     final showOverLimit =
-        !_saving && isOverGentleHabitLimit(activeCount, isEditing: _isEditing);
+        !_saving &&
+        isOverGentleHabitLimit(activeCount, isEditing: _isEditing);
     final repeatChangedInEdit =
         _editingHabit != null && !sameWeekdays(_repeatDays, _initialRepeatDays);
 
@@ -520,8 +521,9 @@ class _SectionLabel extends StatelessWidget {
       header: true,
       child: Text(
         label,
-        style: Theme.of(context).textTheme.titleMedium
-            ?.copyWith(color: OrbColors.ink),
+        style: Theme.of(
+          context,
+        ).textTheme.titleMedium?.copyWith(color: OrbColors.ink),
       ),
     );
   }
@@ -556,8 +558,9 @@ class _GentleNoteBanner extends StatelessWidget {
           Expanded(
             child: Text(
               text,
-              style: Theme.of(context).textTheme.bodyMedium
-                  ?.copyWith(color: OrbColors.ink),
+              style: Theme.of(
+                context,
+              ).textTheme.bodyMedium?.copyWith(color: OrbColors.ink),
             ),
           ),
         ],

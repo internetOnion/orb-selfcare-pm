@@ -140,9 +140,9 @@ class HabitRepository {
   /// Watches every Habit that isn't archived, by time of day, then
   /// [Habit.sortOrder]. Updates on every add, edit and archive.
   Stream<List<Habit>> watchActive() {
-    return (_db.select(_db.habits)..where((h) => h.archived.not())).watch().map(
-      (rows) => _sorted(rows.map(_toHabit)),
-    );
+    return (_db.select(_db.habits)..where((h) => h.archived.not()))
+        .watch()
+        .map((rows) => _sorted(rows.map(_toHabit)));
   }
 
   /// The active (non-archived) Habit with [id], or null if missing or
