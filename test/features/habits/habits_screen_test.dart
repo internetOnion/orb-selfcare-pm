@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:orb_pm/app/orb_app.dart';
 import 'package:orb_pm/app/router.dart';
@@ -546,5 +547,182 @@ void main() {
         expect(find.text('0 of 2'), findsOneWidget);
       },
     );
+  });
+
+  group('HabitsScreen kind messages (PMG6-82)', () {
+    final wednesday9am = DateTime(2026, 11, 18, 9);
+
+    testWidgets('with no Habits: a kind Start small line and an Add button', (
+      tester,
+    ) async {
+      var addTapped = false;
+      final container = ProviderContainer(
+        overrides: [
+          overrideDatabase(),
+          clockProvider.overrideWithValue(() => wednesday9am),
+        ],
+      );
+      addTearDown(container.dispose);
+      await tester.pumpWidget(
+        ContainerScope(
+          container: container,
+          child: MaterialApp(
+            theme: AppTheme.light(),
+            home: HabitsScreen(onAdd: () => addTapped = true),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text(HabitsCopy.startSmall), findsOneWidget);
+      expect(find.text(HabitsCopy.nothingDue), findsNothing);
+      final add = find.byKey(const ValueKey('habits-empty-add-button'));
+      expect(tester.getSize(add).height, greaterThanOrEqualTo(48));
+      await tester.tap(add);
+      expect(addTapped, isTrue);
+    });
+
+    testWidgets('with Habits but none due today: "Nothing due today"', (
+      tester,
+    ) async {
+      await pumpHabitsScreen(
+        tester,
+        now: wednesday9am,
+        seed: (repo) => repo.add(
+          title: 'Thursday walk',
+          time: HabitTime.morning,
+          repeatDays: {4},
+        ),
+      );
+
+      expect(find.text(HabitsCopy.nothingDue), findsOneWidget);
+      expect(find.text(HabitsCopy.startSmall), findsNothing);
+      expect(find.byKey(const ValueKey('habits-list')), findsNothing);
+    });
+
+    testWidgets(
+      'when every due Habit is ticked: "All done for today" above Done, no pig',
+      (tester) async {
+        await pumpHabitsScreen(
+          tester,
+          now: wednesday9am,
+          seed: (repo) async {
+            final id = await repo.add(
+              title: 'Drink water',
+              time: HabitTime.morning,
+              repeatDays: allDays,
+            );
+            await repo.tick(id);
+          },
+        );
+
+        final allDone = find.byKey(const ValueKey('habits-all-done'));
+        final done = find.byKey(const ValueKey('habits-group-done'));
+        expect(find.text(HabitsCopy.allDoneToday), findsOneWidget);
+        expect(
+          tester.getTopLeft(allDone).dy,
+          lessThan(tester.getTopLeft(done).dy),
+        );
+        expect(find.byType(SvgPicture), findsNothing);
+      },
+    );
+
+    testWidgets('"All done for today" is hidden while a Habit is left', (
+      tester,
+    ) async {
+      await pumpHabitsScreen(
+        tester,
+        now: wednesday9am,
+        seed: (repo) async {
+          final id = await repo.add(
+            title: 'Drink water',
+            time: HabitTime.morning,
+            repeatDays: allDays,
+          );
+          await repo.add(
+            title: 'Stretch',
+            time: HabitTime.morning,
+            repeatDays: allDays,
+          );
+          await repo.tick(id);
+        },
+      );
+
+      expect(find.text(HabitsCopy.allDoneToday), findsNothing);
+    });
+  });
+
+  group('Home Habits card (PMG6-84)', () {
+    testWidgets('shows Habits left today and opens the Habits tab on tap', (
+      tester,
+    ) async {
+      SharedPreferences.setMockInitialValues({
+        'profile.userName': 'Dara',
+        'profile.pigName': 'Mochi',
+        'profile.trait': 'gentle',
+        'profile.onboardingDone': true,
+      });
+      tester.view.devicePixelRatio = 3;
+      tester.view.physicalSize = const Size(1179, 2556);
+      addTearDown(tester.view.reset);
+
+      final now = DateTime(2026, 11, 18, 9);
+      final db = memoryDatabase();
+      final repo = HabitRepository(db, now: () => now);
+      for (final title in ['Drink water', 'Stretch', 'Journal']) {
+        await repo.add(
+          title: title,
+          time: HabitTime.morning,
+          repeatDays: allDays,
+        );
+      }
+
+      final router = createRouter();
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            routerProvider.overrideWithValue(router),
+            overrideDatabase(db),
+            clockProvider.overrideWithValue(() => now),
+          ],
+          child: const OrbApp(),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('3 Habits left today'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('home-habits-left-card')));
+      await tester.pumpAndSettle();
+      expect(find.byType(HabitsScreen), findsOneWidget);
+      expect(
+        router.routerDelegate.currentConfiguration.last.matchedLocation,
+        OrbTab.habits.path,
+      );
+    });
+
+    testWidgets('is not on Home when the user has no Habits', (tester) async {
+      SharedPreferences.setMockInitialValues({
+        'profile.userName': 'Dara',
+        'profile.pigName': 'Mochi',
+        'profile.trait': 'gentle',
+        'profile.onboardingDone': true,
+      });
+      tester.view.devicePixelRatio = 3;
+      tester.view.physicalSize = const Size(1179, 2556);
+      addTearDown(tester.view.reset);
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            routerProvider.overrideWithValue(createRouter()),
+            overrideDatabase(),
+          ],
+          child: const OrbApp(),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const ValueKey('home-habits-left-card')), findsNothing);
+    });
   });
 }

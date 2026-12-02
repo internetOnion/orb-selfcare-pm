@@ -60,6 +60,7 @@ class HabitsScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final habits = ref.watch(todayHabitsProvider).value ?? const <TodayHabit>[];
     final doneCount = habits.where((h) => h.ticked).length;
+    final openAdd = onAdd ?? () => HabitRoutes.openAdd(context);
 
     return Scaffold(
       body: SafeArea(
@@ -74,10 +75,10 @@ class HabitsScreen extends ConsumerWidget {
             _Header(
               doneCount: doneCount,
               totalCount: habits.length,
-              onAdd: onAdd ?? () => HabitRoutes.openAdd(context),
+              onAdd: openAdd,
             ),
             const SizedBox(height: OrbSpacing.lg),
-            const TodayHabitsList(),
+            TodayHabitsList(onAdd: openAdd),
             if (kDebugMode && habits.isEmpty) ...[
               const SizedBox(height: OrbSpacing.xxl),
               TextButton(
@@ -102,8 +103,15 @@ class HabitsScreen extends ConsumerWidget {
 /// - Tapping a Habit in Done unticks it for today only.
 /// - Each row has a visible menu button for Edit and Delete (PMG6-80);
 ///   long-press opens the same menu as a shortcut.
+/// - Kind messages (PMG6-82): with no Habits at all, a "Start small" line and
+///   an Add button; with Habits but none due today, "Nothing due today"; when
+///   every due Habit is ticked, "All done for today" above the Done group.
+///   No pig moment.
 class TodayHabitsList extends ConsumerStatefulWidget {
-  const TodayHabitsList({super.key});
+  const TodayHabitsList({super.key, required this.onAdd});
+
+  /// Opens Add a Habit, for the Add button in the no-Habits message.
+  final VoidCallback onAdd;
 
   @override
   ConsumerState<TodayHabitsList> createState() => _TodayHabitsListState();
@@ -194,7 +202,19 @@ class _TodayHabitsListState extends ConsumerState<TodayHabitsList> {
   @override
   Widget build(BuildContext context) {
     final habits = ref.watch(todayHabitsProvider).value ?? const <TodayHabit>[];
-    if (habits.isEmpty) return const SizedBox.shrink();
+    if (habits.isEmpty) {
+      final active = ref.watch(activeHabitsProvider);
+      // Wait for storage before choosing a message, so "Start small" never
+      // flashes for someone who has Habits.
+      if (!active.hasValue) return const SizedBox.shrink();
+      if (active.value!.isNotEmpty) {
+        return const _KindLine(
+          key: ValueKey('habits-nothing-due'),
+          text: HabitsCopy.nothingDue,
+        );
+      }
+      return _StartSmall(onAdd: widget.onAdd);
+    }
 
     final untickedByTime = <HabitTime, List<TodayHabit>>{
       for (final time in HabitTime.values) time: [],
@@ -227,6 +247,11 @@ class _TodayHabitsListState extends ConsumerState<TodayHabitsList> {
             ),
             const SizedBox(height: OrbSpacing.sm),
           ],
+        if (doneHabits.length == habits.length)
+          const _KindLine(
+            key: ValueKey('habits-all-done'),
+            text: HabitsCopy.allDoneToday,
+          ),
         if (doneHabits.isNotEmpty)
           _HabitGroupCard(
             key: const ValueKey('habits-group-done'),
@@ -238,6 +263,55 @@ class _TodayHabitsListState extends ConsumerState<TodayHabitsList> {
             onHabitTap: _untickHabit,
             onHabitOpenMenu: _openRowMenu,
           ),
+      ],
+    );
+  }
+}
+
+/// A short, quiet, kind line in the list (PMG6-82).
+class _KindLine extends StatelessWidget {
+  const _KindLine({super.key, required this.text});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: OrbSpacing.sm),
+      child: Text(
+        text,
+        style: Theme.of(context).textTheme.titleMedium
+            ?.copyWith(color: OrbColors.ink),
+      ),
+    );
+  }
+}
+
+/// What the list shows when the user has no Habits yet (PMG6-82).
+class _StartSmall extends StatelessWidget {
+  const _StartSmall({required this.onAdd});
+
+  final VoidCallback onAdd;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    return Column(
+      key: const ValueKey('habits-start-small'),
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          HabitsCopy.startSmall,
+          style: text.bodyLarge?.copyWith(color: OrbColors.ink),
+        ),
+        const SizedBox(height: OrbSpacing.md),
+        FilledButton.icon(
+          key: const ValueKey('habits-empty-add-button'),
+          onPressed: onAdd,
+          style: FilledButton.styleFrom(minimumSize: const Size(0, 48)),
+          icon: const Icon(Icons.add_rounded),
+          label: const Text(HabitsCopy.add),
+        ),
       ],
     );
   }

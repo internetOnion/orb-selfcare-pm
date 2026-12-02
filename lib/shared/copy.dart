@@ -287,7 +287,8 @@ abstract final class CheckInCopy {
       'Feeling ${levelName[level]}';
 }
 
-/// Text for the Habits tab (PMG6-78, PMG6-81).
+/// Text for the Habits tab and Home's Habits card
+/// (PMG6-78, PMG6-81, PMG6-82, PMG6-84).
 abstract final class HabitsCopy {
   static const title = 'Habits';
   static const add = 'Add habit';
@@ -308,6 +309,16 @@ abstract final class HabitsCopy {
 
   /// Tooltip and TalkBack label for a row's Edit and Delete menu (PMG6-80).
   static String rowMenu(String title) => 'Edit or delete $title';
+
+  // Kind messages (PMG6-82)
+  static const startSmall =
+      "Start small: add one thing you'd like to do for yourself";
+  static const allDoneToday = 'All done for today';
+  static const nothingDue = 'Nothing due today';
+
+  /// Home's card (PMG6-84), e.g. "3 Habits left today".
+  static String leftToday(int left) =>
+      left == 1 ? '1 Habit left today' : '$left Habits left today';
 
   // Tick and undo (PMG6-81)
   static const tickedSnackbar = 'Nice, done';
