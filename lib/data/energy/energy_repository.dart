@@ -36,6 +36,10 @@ class EnergyRepository {
   /// The amount comes from the config. An action earns once a day: adding
   /// the same [source] and [sourceId] again that day adds nothing and
   /// returns 0. A source the config sets to 0 adds nothing and returns 0.
+  ///
+  /// Habit ticks have a daily cap: once [JourneyConfig.habitTicksCountedPerDay]
+  /// Habit rows hold Energy that day, another tick adds nothing and returns
+  /// 0. Take a tick back with [removeHabitTick], which keeps the cap full.
   Future<int> add(
     EnergySource source,
     int sourceId, {
@@ -52,6 +56,10 @@ class EnergyRepository {
     return _db.transaction(() async {
       final earned = await _row(source, sourceId, day).getSingleOrNull();
       if (earned != null) return 0;
+      if (source == EnergySource.habit &&
+          await _countFor(source, day) >= config.habitTicksCountedPerDay) {
+        return 0;
+      }
       await _db
           .into(_db.energyLedger)
           .insert(
@@ -77,12 +85,53 @@ class EnergyRepository {
     _db.energyLedger,
   )..where((e) => _matches(e, source, sourceId, day))).go();
 
+  /// Takes back the Energy Habit [habitId]'s tick earned on [day]
+  /// (yyyy-MM-dd), and gives its place under the daily cap to the earliest
+  /// unpaid tick of that day, in one transaction.
+  ///
+  /// [ticksOfDay] are the Habit ticks still saved for [day], without the
+  /// one taken back. So a day's Habit Energy is always
+  /// min(ticks, [JourneyConfig.habitTicksCountedPerDay]) times
+  /// [JourneyConfig.habitTickEnergy], paid to its earliest ticks. A tick
+  /// that earned nothing frees no place, so taking it back changes nothing.
+  Future<void> removeHabitTick(
+    int habitId, {
+    required String day,
+    required Iterable<({int habitId, DateTime tickedAt})> ticksOfDay,
+  }) => _db.transaction(() async {
+    final removed = await (_db.delete(
+      _db.energyLedger,
+    )..where((e) => _matches(e, EnergySource.habit, habitId, day))).go();
+    if (removed == 0) return;
+    final byTime = ticksOfDay.toList()
+      ..sort((a, b) => a.tickedAt.compareTo(b.tickedAt));
+    for (final t in byTime) {
+      // A paid tick adds 0; the first unpaid one fills the freed place.
+      if (await add(EnergySource.habit, t.habitId, at: t.tickedAt) > 0) {
+        return;
+      }
+    }
+  });
+
   /// The Energy total, and every change to it.
   Stream<int> watchTotal() {
     final sum = _db.energyLedger.amount.sum();
     return (_db.selectOnly(
       _db.energyLedger,
     )..addColumns([sum])).map((row) => row.read(sum) ?? 0).watchSingle();
+  }
+
+  /// How many rows [source] has earned on [day].
+  Future<int> _countFor(EnergySource source, String day) {
+    final count = _db.energyLedger.id.count();
+    return (_db.selectOnly(_db.energyLedger)
+          ..addColumns([count])
+          ..where(
+            _db.energyLedger.day.equals(day) &
+                _db.energyLedger.source.equals(source.name),
+          ))
+        .map((row) => row.read(count) ?? 0)
+        .getSingle();
   }
 
   SimpleSelectStatement<$EnergyLedgerTable, EnergyLedgerRow> _row(

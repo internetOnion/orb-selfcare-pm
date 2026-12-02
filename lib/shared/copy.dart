@@ -292,6 +292,43 @@ abstract final class CheckInCopy {
       'Feeling ${levelName[level]}';
 }
 
+/// Text for the Journey: the Stops and Home's Journey card (#35).
+abstract final class JourneyCopy {
+  /// The Province every Stop is in, for now.
+  static const phnomPenh = 'Phnom Penh';
+
+  // The Stops, in route order. The names are real; the sentences, fun
+  // facts and photo credits are placeholders until the real Stop content
+  // lands (#41). Each one says so, so nothing made up reaches a User as
+  // a fact.
+  static const watPhnom = 'Wat Phnom';
+  static const royalPalace = 'Royal Palace';
+  static const nationalMuseum = 'National Museum';
+  static const independenceMonument = 'Independence Monument';
+  static const placeholderSentences = [
+    'Placeholder: a few plain sentences about this place come later.',
+    'Placeholder: the real text is still being written and checked.',
+  ];
+  static const placeholderFunFact =
+      'Placeholder: a checked fun fact about this place comes later.';
+  static const placeholderPhotoCredit = 'Placeholder: no photo yet.';
+
+  /// The Journey card's title while the Companion waits at [stop].
+  static String visiting(String stop) => 'Visiting $stop';
+
+  /// Under the bar: how full it is, for example "10 of 40 to travel on".
+  static String toTravelOn(int energy, int needed) =>
+      '$energy of $needed to travel on';
+
+  /// Under the bar, beside [toTravelOn]: where the Companion goes next.
+  static String nextStop(String stop) => 'Next: $stop';
+
+  /// What TalkBack reads for the bar, for example
+  /// "25 of 40 Energy to Royal Palace".
+  static String barSemantics(int energy, int needed, String nextStop) =>
+      '$energy of $needed Energy to $nextStop';
+}
+
 /// Text for the Habits tab and today's Habits on Home
 /// (PMG6-78, PMG6-81, PMG6-82, #63).
 abstract final class HabitsCopy {

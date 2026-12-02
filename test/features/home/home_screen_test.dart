@@ -146,18 +146,17 @@ void main() {
   testWidgets('tapping the Today card opens the check-in', (tester) async {
     await pumpHome(tester);
 
-    await tester.ensureVisible(todayCard);
+    // Into the middle of the screen, clear of the tab bar.
+    await Scrollable.ensureVisible(tester.element(todayCard), alignment: 0.5);
+    await tester.pumpAndSettle();
     await tester.tap(todayCard);
     await tester.pumpAndSettle();
     expect(location(), CheckInRoutes.path);
   });
 
-  testWidgets('has no Journey, Your goal or Suggestions sections', (
-    tester,
-  ) async {
+  testWidgets('has no Your goal or Suggestions sections', (tester) async {
     await pumpHome(tester);
 
-    expect(find.textContaining('Journey'), findsNothing);
     expect(find.textContaining('Your goal'), findsNothing);
     expect(find.textContaining('Suggestions'), findsNothing);
     expect(find.byType(HomeScreen), findsOneWidget);
