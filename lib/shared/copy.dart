@@ -6,6 +6,7 @@
 library;
 
 import '../app/theme/tokens.dart';
+import '../data/habit/habit.dart';
 import '../data/profile/profile.dart';
 import '../features/check_in/mood_level.dart';
 import 'pig_pose.dart';
@@ -284,4 +285,28 @@ abstract final class CheckInCopy {
   /// level face, and the label on Home's Today card.
   static String levelSemantics(MoodLevel level) =>
       'Feeling ${levelName[level]}';
+}
+
+/// Text for the Habits tab (PMG6-78, PMG6-81).
+abstract final class HabitsCopy {
+  static const title = 'Habits';
+  static const add = 'Add habit';
+  static const doneGroup = 'Done';
+
+  static String progress(int done, int total) => '$done of $total';
+
+  static const timeName = {
+    HabitTime.morning: 'Morning',
+    HabitTime.afternoon: 'Afternoon',
+    HabitTime.evening: 'Evening',
+    HabitTime.anytime: 'Anytime',
+  };
+
+  /// What TalkBack reads for a Habit row, e.g. "Drink water, not done".
+  static String rowSemantics(String title, {required bool ticked}) =>
+      ticked ? '$title, done' : '$title, not done';
+
+  // Tick and undo (PMG6-81)
+  static const tickedSnackbar = 'Nice, done';
+  static const undo = 'Undo';
 }
