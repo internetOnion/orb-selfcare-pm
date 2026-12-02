@@ -306,7 +306,106 @@ abstract final class HabitsCopy {
   static String rowSemantics(String title, {required bool ticked}) =>
       ticked ? '$title, done' : '$title, not done';
 
+  /// Tooltip and TalkBack label for a row's Edit and Delete menu (PMG6-80).
+  static String rowMenu(String title) => 'Edit or delete $title';
+
   // Tick and undo (PMG6-81)
   static const tickedSnackbar = 'Nice, done';
   static const undo = 'Undo';
+}
+
+/// Text for adding, editing, deleting and repeating Habits
+/// (PMG6-79, PMG6-80, PMG6-83).
+abstract final class HabitSetupCopy {
+  // Suggestions picker (PMG6-79)
+  static const addTitle = 'Add a Habit';
+  static const suggestionsIntro =
+      'Start small with an idea, or write your own.';
+  static const suggestionsHeading = 'Suggested Habits';
+  static const addMyOwn = 'Add my own';
+  static const addMyOwnSubtitle = 'Write a Habit in your own words';
+
+  // Suggested Habit titles (PMG6-79)
+  static const suggestionWater = 'Drink a glass of water';
+  static const suggestionOutside = 'Go outside for 5 minutes';
+  static const suggestionPhoneAway = 'Put the phone away before bed';
+  static const suggestionStretch = 'Stretch for 2 minutes';
+  static const suggestionMeal = 'Eat a proper meal';
+  static const suggestionBreaths = 'Take 3 slow breaths';
+  static const suggestionGoodThing = 'Write down one good thing';
+  static const suggestionMessage = 'Message someone you care about';
+
+  // Setup screen (PMG6-79, PMG6-80, PMG6-83)
+  static const setupAddTitle = 'New Habit';
+  static const setupEditTitle = 'Edit Habit';
+  static const nameLabel = 'Name';
+  static const nameHint = 'e.g. $suggestionWater';
+  static const nameEmptyError = 'Give your Habit a name first.';
+  static const nameMaxLength = 60;
+
+  static const repeatLabel = 'Repeat';
+  static const repeatEveryDay = 'Every day';
+  static const repeatWeekdays = 'Weekdays';
+  static const repeatCustom = 'Choose days';
+  static const atLeastOneDayNote = 'Pick at least one day.';
+  static const repeatPastTicksNote =
+      'Changes start today and keep your past ticks.';
+
+  static const weekdayShort = {
+    DateTime.monday: 'Mon',
+    DateTime.tuesday: 'Tue',
+    DateTime.wednesday: 'Wed',
+    DateTime.thursday: 'Thu',
+    DateTime.friday: 'Fri',
+    DateTime.saturday: 'Sat',
+    DateTime.sunday: 'Sun',
+  };
+
+  static const weekdayFull = {
+    DateTime.monday: 'Monday',
+    DateTime.tuesday: 'Tuesday',
+    DateTime.wednesday: 'Wednesday',
+    DateTime.thursday: 'Thursday',
+    DateTime.friday: 'Friday',
+    DateTime.saturday: 'Saturday',
+    DateTime.sunday: 'Sunday',
+  };
+
+  static const timeLabel = 'Time of day';
+  static const timeName = HabitsCopy.timeName;
+
+  /// Shown softly when the user has reached or passed [limit] active Habits —
+  /// never a block.
+  static String overLimitNote(
+    int activeCount, {
+    required int limit,
+    required bool isEditing,
+  }) {
+    if (!isEditing && activeCount == limit) {
+      return 'You already have $limit active Habits. Keeping your list small '
+          'makes it easier to stick with — you can still add this one.';
+    }
+    return 'You have $activeCount active Habits. Keeping your list small '
+        'makes it easier to stick with — there is no limit.';
+  }
+
+  static const addButton = 'Add Habit';
+  static const saveButton = 'Save changes';
+  static const saveFailed = "I couldn't save that. Please try again.";
+  static const loadFailed = "I couldn't load that Habit. Please try again.";
+  static const retry = 'Try again';
+
+  // Edit / discard / delete (PMG6-80)
+  static const editAction = 'Edit Habit';
+  static const deleteAction = 'Delete Habit';
+  static const discardTitle = 'Discard changes?';
+  static const discardBody = 'Your edits have not been saved yet.';
+  static const keepEditing = 'Keep editing';
+  static const discardConfirm = 'Discard';
+  static const deleteTitle = 'Delete Habit?';
+  static String deleteBody(String title) =>
+      '"$title" will disappear from your Habits. Past ticks stay saved.';
+  static const cancel = 'Cancel';
+  static const deleteConfirm = 'Delete';
+  static const habitNotFound = 'That Habit could not be found.';
 }

@@ -6,6 +6,8 @@ import '../../app/theme/tokens.dart';
 import '../../data/check_in/check_in_repository.dart' show clockProvider;
 import '../../data/habit/habit_repository.dart';
 import '../../shared/copy.dart';
+import 'habit_routes.dart';
+import 'habit_row_actions.dart';
 
 /// Which part of the day [moment] falls in, using local time.
 ///
@@ -30,7 +32,8 @@ HabitTime currentHabitTime(DateTime moment) {
 class HabitsScreen extends ConsumerWidget {
   const HabitsScreen({super.key, this.onAdd});
 
-  /// Called when the user taps the Add button in the header.
+  /// Called when the user taps the Add button in the header. Defaults to
+  /// opening [HabitRoutes.openAdd] (PMG6-79).
   final VoidCallback? onAdd;
 
   Future<void> _seedExampleHabits(WidgetRef ref) async {
@@ -71,7 +74,7 @@ class HabitsScreen extends ConsumerWidget {
             _Header(
               doneCount: doneCount,
               totalCount: habits.length,
-              onAdd: onAdd ?? () {},
+              onAdd: onAdd ?? () => HabitRoutes.openAdd(context),
             ),
             const SizedBox(height: OrbSpacing.lg),
             const TodayHabitsList(),
@@ -97,6 +100,8 @@ class HabitsScreen extends ConsumerWidget {
 ///   collapsed Done group, and shows a 4-second "Nice, done" snackbar with
 ///   Undo. There is no swipe left (no Skip or Move).
 /// - Tapping a Habit in Done unticks it for today only.
+/// - Each row has a visible menu button for Edit and Delete (PMG6-80);
+///   long-press opens the same menu as a shortcut.
 class TodayHabitsList extends ConsumerStatefulWidget {
   const TodayHabitsList({super.key});
 
@@ -153,6 +158,39 @@ class _TodayHabitsListState extends ConsumerState<TodayHabitsList> {
     ScaffoldMessenger.maybeOf(context)?.hideCurrentSnackBar();
   }
 
+  Future<void> _openRowMenu(TodayHabit item) async {
+    await showHabitRowMenu(
+      context,
+      habit: item.habit,
+      onEdit: () {
+        if (!mounted) return;
+        HabitRoutes.openEdit(context, item.habit);
+      },
+      onDelete: () => _deleteHabit(item.habit),
+    );
+  }
+
+  Future<void> _deleteHabit(Habit habit) async {
+    final confirmed = await confirmDeleteHabit(context, habit);
+    if (!confirmed || !mounted) return;
+    try {
+      await ref.read(habitRepositoryProvider).archive(habit.id);
+    } catch (error, stackTrace) {
+      FlutterError.reportError(
+        FlutterErrorDetails(
+          exception: error,
+          stack: stackTrace,
+          library: 'habits',
+          context: ErrorDescription('while deleting Habit ${habit.id}'),
+        ),
+      );
+      if (!mounted) return;
+      ScaffoldMessenger.maybeOf(
+        context,
+      )?.showSnackBar(const SnackBar(content: Text(HabitSetupCopy.saveFailed)));
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final habits = ref.watch(todayHabitsProvider).value ?? const <TodayHabit>[];
@@ -185,6 +223,7 @@ class _TodayHabitsListState extends ConsumerState<TodayHabitsList> {
               onToggle: () => _toggleTime(time),
               onHabitTap: _tickHabit,
               onHabitSwipeRight: _tickHabit,
+              onHabitOpenMenu: _openRowMenu,
             ),
             const SizedBox(height: OrbSpacing.sm),
           ],
@@ -197,6 +236,7 @@ class _TodayHabitsListState extends ConsumerState<TodayHabitsList> {
             expanded: _doneExpanded,
             onToggle: _toggleDone,
             onHabitTap: _untickHabit,
+            onHabitOpenMenu: _openRowMenu,
           ),
       ],
     );
@@ -269,6 +309,7 @@ class _HabitGroupCard extends StatelessWidget {
     required this.expanded,
     required this.onToggle,
     required this.onHabitTap,
+    required this.onHabitOpenMenu,
     this.onHabitSwipeRight,
   });
 
@@ -279,6 +320,7 @@ class _HabitGroupCard extends StatelessWidget {
   final VoidCallback onToggle;
   final Future<void> Function(TodayHabit) onHabitTap;
   final Future<void> Function(TodayHabit)? onHabitSwipeRight;
+  final Future<void> Function(TodayHabit) onHabitOpenMenu;
 
   @override
   Widget build(BuildContext context) {
@@ -341,6 +383,7 @@ class _HabitGroupCard extends StatelessWidget {
               _HabitRow(
                 item: items[i],
                 onTap: onHabitTap,
+                onOpenMenu: onHabitOpenMenu,
                 onSwipeRight: onHabitSwipeRight,
               ),
             ],
@@ -356,48 +399,76 @@ class _HabitGroupCard extends StatelessWidget {
 /// Unticked rows also support swiping right to tick (PMG6-81). There is no
 /// swipe left because Orb has no Skip or Move.
 class _HabitRow extends StatelessWidget {
-  const _HabitRow({required this.item, required this.onTap, this.onSwipeRight});
+  const _HabitRow({
+    required this.item,
+    required this.onTap,
+    required this.onOpenMenu,
+    this.onSwipeRight,
+  });
 
   final TodayHabit item;
   final Future<void> Function(TodayHabit) onTap;
+  final Future<void> Function(TodayHabit) onOpenMenu;
   final Future<void> Function(TodayHabit)? onSwipeRight;
 
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
     final ticked = item.ticked;
-    final row = Semantics(
-      button: true,
-      label: HabitsCopy.rowSemantics(item.habit.title, ticked: ticked),
-      excludeSemantics: true,
-      child: InkWell(
-        key: ValueKey('habit-row-${item.habit.id}'),
-        onTap: () => onTap(item),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 48),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: OrbSpacing.lg,
-              vertical: OrbSpacing.md,
-            ),
-            child: Row(
-              children: [
-                _TickIndicator(ticked: ticked),
-                const SizedBox(width: OrbSpacing.md),
-                Expanded(
-                  child: Text(
-                    item.habit.title,
-                    style: text.bodyLarge?.copyWith(
-                      color: ticked ? OrbColors.textSecondary : OrbColors.ink,
-                      decoration: ticked ? TextDecoration.lineThrough : null,
-                    ),
+    final row = Row(
+      children: [
+        Expanded(
+          child: Semantics(
+            button: true,
+            label: HabitsCopy.rowSemantics(item.habit.title, ticked: ticked),
+            excludeSemantics: true,
+            child: InkWell(
+              key: ValueKey('habit-row-${item.habit.id}'),
+              onTap: () => onTap(item),
+              // A shortcut for people who expect it; the visible menu button
+              // is the main way in.
+              onLongPress: () => onOpenMenu(item),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 48),
+                child: Padding(
+                  padding: const EdgeInsets.only(
+                    left: OrbSpacing.lg,
+                    top: OrbSpacing.md,
+                    bottom: OrbSpacing.md,
+                  ),
+                  child: Row(
+                    children: [
+                      _TickIndicator(ticked: ticked),
+                      const SizedBox(width: OrbSpacing.md),
+                      Expanded(
+                        child: Text(
+                          item.habit.title,
+                          style: text.bodyLarge?.copyWith(
+                            color: ticked
+                                ? OrbColors.textSecondary
+                                : OrbColors.ink,
+                            decoration: ticked
+                                ? TextDecoration.lineThrough
+                                : null,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-              ],
+              ),
             ),
           ),
         ),
-      ),
+        IconButton(
+          key: ValueKey('habit-menu-button-${item.habit.id}'),
+          tooltip: HabitsCopy.rowMenu(item.habit.title),
+          icon: const Icon(Icons.more_horiz_rounded),
+          color: OrbColors.textMuted,
+          constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+          onPressed: () => onOpenMenu(item),
+        ),
+      ],
     );
 
     if (ticked || onSwipeRight == null) return row;

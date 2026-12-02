@@ -5,6 +5,6 @@ One folder per feature. Each feature keeps its own screens, widgets and state (R
 - `onboarding/`: N1 to N4 and N15 (PMG6-53 to 57, 62)
 - `check_in/`: the daily check-in (PMG6-58 to 62)
 - `home/`: Home before and after check-in (PMG6-63, 64)
-- `habits/`: the Habits tab: today's Habits grouped by time of day, tick and untick (PMG6-78, 81)
+- `habits/`: the Habits tab: today's Habits grouped by time of day, tick and untick, add, edit, delete and repeat days (PMG6-78 to 81, 83)
 
 Screens never talk to the database directly. They go through a repository in `lib/data/`.
